@@ -31,7 +31,8 @@ import {
 } from './lib/brain'
 import { startAnalyser, micLevel } from './lib/audio'
 import { probeCapabilities } from './lib/capabilities'
-import { env } from './config'
+import { env, WAKE_ENGINE, WAKE_MODEL, WAKE_THRESHOLD } from './config'
+import type { WakeWord } from './lib/wakeword'
 
 /**
  * The conversation.
@@ -78,6 +79,7 @@ export default function App() {
   const history = useRef<Msg[]>([])
   const speaker = useRef<ReturnType<typeof createSpeaker> | null>(null)
   const voice = useRef<Voice | null>(null)
+  const wakeWord = useRef<WakeWord | null>(null)
 
   /**
    * Monotonic turn counter. Every await in a turn checks it on the way out:
@@ -529,6 +531,30 @@ export default function App() {
       onError: onVoiceError,
     })
 
+    // The offline "Hey Jarvis" detector, alongside the loop's own transcript
+    // check. Only a dormant JARVIS answers it: mid-conversation his name is
+    // already handled as words, and a second wake there would restart the turn.
+    // Not awaited — the models take a moment to load and he can already hear
+    // his name the old way in the meantime.
+    if (WAKE_ENGINE === 'openwakeword') {
+      // Loaded on demand: onnxruntime is not small, and with
+      // VITE_WAKE_ENGINE=speech nobody should pay for it.
+      void import('./lib/wakeword')
+        .then(({ startWakeWord }) =>
+          startWakeWord({
+            threshold: WAKE_THRESHOLD,
+            model: WAKE_MODEL,
+            onWake: () => {
+              if (mode() === 'wake') onWake('')
+            },
+          }),
+        )
+        .then((w) => {
+          wakeWord.current = w
+        })
+        .catch((err) => console.warn('[jarvis] offline wake word failed to load:', err))
+    }
+
     store.getState().setPhase('dormant')
   }
 
@@ -702,6 +728,7 @@ export default function App() {
       clearIdle()
       if (voicePoll.current) clearInterval(voicePoll.current)
       voice.current?.stop()
+      wakeWord.current?.stop()
       speaker.current?.cancel()
       // The camera must not outlive the page that turned it on.
       hands.disableHands()
