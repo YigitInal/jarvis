@@ -31,6 +31,8 @@ export const diag = {
   /** 'loading' | 'running' | 'off' | 'failed' */
   state: 'off',
   error: '',
+  /** The wake-word model file in use. */
+  model: '',
   /** Score of the latest frame, and the highest since the last detection. */
   score: 0,
   peak: 0,
@@ -68,7 +70,7 @@ class OwwFramer extends AudioWorkletProcessor {
 registerProcessor('oww-framer', OwwFramer)
 `
 
-async function loadModels() {
+async function loadModels(model: string) {
   ort.env.wasm.wasmPaths = { wasm: wasmUrl }
   // Threads need cross-origin isolation, which the dev server does not set up.
   // These models are tiny; one thread scores a frame in a few milliseconds.
@@ -80,7 +82,7 @@ async function loadModels() {
   const [mel, embedding, wakeword] = await Promise.all([
     open('melspectrogram.onnx'),
     open('embedding_model.onnx'),
-    open('hey_jarvis_v0.1.onnx'),
+    open(model),
   ])
   return OpenWakeWord.create(ort as unknown as OrtLike, { mel, embedding, wakeword })
 }
@@ -91,12 +93,15 @@ async function loadModels() {
  */
 export async function startWakeWord(opts: {
   threshold: number
+  /** File name inside public/models/openwakeword. */
+  model: string
   onWake: () => void
 }): Promise<WakeWord | null> {
   diag.state = 'loading'
+  diag.model = opts.model
   let ctx: AudioContext | null = null
   try {
-    const oww = await loadModels()
+    const oww = await loadModels(opts.model)
     const stream = await getMic()
 
     // Ask the browser to resample for us. Chrome and Edge do this for a

@@ -169,6 +169,14 @@ export const WAKE_ENGINE = choice(
 )
 
 /**
+ * Which wake-word model to load, by file name inside public/models/openwakeword.
+ * The bundled one is openWakeWord's "hey jarvis". Train your own phrase (see
+ * that folder's README), drop the .onnx there and name it here.
+ */
+export const WAKE_MODEL =
+  str(import.meta.env.VITE_WAKE_MODEL)?.replace(/^.*[\\/]/, '') ?? 'hey_jarvis_v0.1.onnx'
+
+/**
  * How sure the offline model has to be, 0..1. Lower wakes more easily but
  * falsely more often; raise it if he wakes up to the television.
  */

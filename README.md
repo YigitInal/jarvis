@@ -266,6 +266,7 @@ Everything is optional in bridge mode. Frontend settings live in `.env.local`
 | `VITE_USE_ELEVENLABS` | Force the ElevenLabs voice on |
 | `VITE_ANTHROPIC_API_KEY` | Direct mode only |
 | `VITE_WAKE_ENGINE` | `openwakeword` (default, offline) or `speech` |
+| `VITE_WAKE_MODEL` | Wake-word `.onnx` in `public/models/openwakeword/` (default `hey_jarvis_v0.1.onnx`) |
 | `VITE_WAKE_THRESHOLD` | Offline wake sensitivity, 0–1 (default 0.5; raise it for fewer false wakes) |
 
 ### Adding an ElevenLabs key

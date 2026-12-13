@@ -13,3 +13,18 @@ Downloaded unchanged from the
 
 The `hey_jarvis` model is for non-commercial use. To use your own phrase, train
 a model with openWakeWord and drop the `.onnx` here in its place.
+
+## Your own wake phrase (e.g. "Hey Arem")
+
+1. Open openWakeWord's training notebook in Google Colab — the one linked from
+   Home Assistant's "Create your own wake word" guide
+   (https://www.home-assistant.io/voice_control/create_wake_word). It needs only
+   a Google account and runs on Colab's free GPU in about an hour.
+2. Type the phrase as it should sound. Two-word phrases ("hey arem") wake far
+   more reliably and falsely far less often than a single short name.
+   If the synthetic voice mispronounces it, spell it phonetically
+   (for example "hey ah rem").
+3. Download the resulting `.onnx`, copy it into this folder, and set
+   `VITE_WAKE_MODEL=<file name>.onnx` in `.env.local`.
+
+The melspectrogram and embedding models stay the same for every phrase.

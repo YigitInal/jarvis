@@ -34,6 +34,7 @@ type VoiceDiag = {
 
 type WakeDiag = {
   state: string
+  model: string
   error: string
   score: number
   peak: number
@@ -130,8 +131,9 @@ export function Diagnostics() {
       <Row k="last drop" v={v.dropped || '—'} bad={Boolean(v.dropped)} />
       <Row k="error" v={v.lastError || '—'} bad={Boolean(v.lastError)} />
 
-      <div className="diag-sec">OFFLINE WAKE WORD · "hey jarvis"</div>
+      <div className="diag-sec">OFFLINE WAKE WORD</div>
       <Row k="engine" v={ww.state ?? 'off'} bad={ww.state === 'failed'} />
+      <Row k="model" v={ww.model || '—'} />
       <Row k="score" v={`${(ww.score ?? 0).toFixed(2)} (peak ${(ww.peak ?? 0).toFixed(2)})`} />
       <Row k="detections" v={String(ww.detections ?? 0)} />
       <Row k="frame time" v={`${ww.ms ?? 0}ms`} bad={(ww.ms ?? 0) > 80} />
