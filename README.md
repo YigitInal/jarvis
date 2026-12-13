@@ -233,7 +233,8 @@ then the triangular arc reactor lighting up — with a start-up sound under it
 ## Configuration
 
 Everything is optional in bridge mode. Frontend settings live in `.env.local`
-(copy `.env.example`); bridge settings are environment variables.
+(copy `.env.example`). Bridge settings are environment variables, read from
+the same `.env.local` (or `.env`) too; a variable set in the shell wins.
 
 ### Bridge
 
