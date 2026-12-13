@@ -1,5 +1,17 @@
 import { useEffect, useRef } from 'react'
+import { IS_TURKISH } from '../config'
 import { BONES, INDEX_TIP, THUMB_TIP, TIPS, WRIST, diag, hands } from '../lib/hands'
+
+/** The hand-tag names in Turkish. Anything unlisted is shown as it is. */
+const GESTURE_TR: Record<string, string> = {
+  point: 'işaret',
+  pinch: 'çimdik',
+  open: 'açık',
+  peace: 'zafer',
+  frame: 'çerçeve',
+  fist: 'yumruk',
+  none: '—',
+}
 
 /**
  * Your hands, drawn on the glass.
@@ -195,7 +207,10 @@ export function Pointer() {
           // Which hand, and what it is doing. Naming the hand matters once
           // there are two of them: it is the only way to tell at a glance
           // which cursor is yours to move.
-          const tag = `${hand.handedness === 'right' ? 'RIGHT' : 'LEFT'} · ${hand.gesture.toUpperCase()}`
+          const side = hand.handedness === 'right'
+          const tag = IS_TURKISH
+            ? `${side ? 'SAĞ' : 'SOL'} · ${(GESTURE_TR[hand.gesture] ?? hand.gesture).toLocaleUpperCase('tr')}`
+            : `${side ? 'RIGHT' : 'LEFT'} · ${hand.gesture.toUpperCase()}`
           ctx.fillText(tag, p[WRIST].x, p[WRIST].y + 22 * scale)
         }
       }

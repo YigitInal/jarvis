@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore, type Blade } from '../store'
-import { BRIDGE_HTTP_URL } from '../config'
+import { BRIDGE_HTTP_URL, L } from '../config'
 import { sanitisePanelHtml } from './sanitise'
 import { frameSpan, peaceScroll, pinchCount } from '../lib/hands'
 import * as camera from '../lib/camera'
@@ -179,7 +179,9 @@ const Body = memo(function Body({ blade }: { blade: Blade }) {
 
   if (blade.kind === 'embed' && blade.url) {
     const embed = embedUrl(blade.url)
-    if (!embed) return <p className="bl-note">That video link could not be played.</p>
+    if (!embed) return <p className="bl-note">
+        {L('That video link could not be played.', 'Bu video bağlantısı oynatılamadı.')}
+      </p>
     return (
       <iframe
         className="bl-frame"
@@ -235,7 +237,7 @@ const Body = memo(function Body({ blade }: { blade: Blade }) {
     )
   }
 
-  return <p className="bl-note">Nothing to show.</p>
+  return <p className="bl-note">{L('Nothing to show.', 'Gösterilecek bir şey yok.')}</p>
 })
 
 /* -------------------------------------------------------------------- card */
@@ -674,7 +676,8 @@ export function Blades() {
 
       {blades.length > 1 && !expandedBlade && (
         <div className="bl-hint">
-          <kbd>[</kbd> <kbd>]</kbd> cycle · <kbd>E</kbd> full · <kbd>X</kbd> close
+          <kbd>[</kbd> <kbd>]</kbd> {L('cycle', 'geçiş')} · <kbd>E</kbd> {L('full', 'tam ekran')} ·{' '}
+          <kbd>X</kbd> {L('close', 'kapat')}
         </div>
       )}
     </div>

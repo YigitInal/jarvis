@@ -101,6 +101,8 @@ export const WAKE_PREFIX = '(?:hey|hi|ok|okay|yo|selam|merhaba|alo|hadi)'
 export const LANG_BASE = LANG.split(/[-_]/)[0].toLowerCase()
 export const IS_TURKISH = LANG_BASE === 'tr'
 export const IS_ENGLISH = LANG_BASE === 'en'
+/** Pick the on-screen text for the configured language. */
+export const L = <T,>(en: T, tr: T): T => (IS_TURKISH ? tr : en)
 
 /**
  * Speech output engine.
