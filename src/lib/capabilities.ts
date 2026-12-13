@@ -20,8 +20,12 @@ import { BACKEND, BRIDGE_HTTP_URL, env } from '../config'
 export type Capabilities = {
   /** ElevenLabs speech-to-text (Scribe) is reachable via the bridge. */
   stt: boolean
-  /** ElevenLabs text-to-speech is reachable via the bridge. */
+  /** A server voice is reachable via the bridge's /tts. */
   tts: boolean
+  /** Which server voice that is: ElevenLabs, or the free Edge neural voice. */
+  ttsEngine?: 'elevenlabs' | 'edge' | 'chatterbox' | null
+  /** The Edge voice's name, e.g. tr-TR-AhmetNeural. */
+  ttsVoice?: string | null
 }
 
 /** Browser-only until the probe says otherwise. Safe default: the app works. */
@@ -56,8 +60,21 @@ export async function probeCapabilities(): Promise<Capabilities> {
       signal: AbortSignal.timeout(3000),
     })
     if (res.ok) {
-      const h = (await res.json()) as { stt?: boolean; tts?: boolean }
-      current = { stt: Boolean(h.stt), tts: Boolean(h.tts) }
+      const h = (await res.json()) as {
+        stt?: boolean
+        tts?: boolean
+        ttsEngine?: 'elevenlabs' | 'edge' | 'chatterbox' | null
+        ttsVoice?: string | null
+      }
+      const tts = Boolean(h.tts)
+      current = {
+        stt: Boolean(h.stt),
+        tts,
+        // An older bridge sends no engine name; its only server voice was
+        // ElevenLabs.
+        ttsEngine: tts ? (h.ttsEngine ?? 'elevenlabs') : null,
+        ttsVoice: h.ttsVoice ?? null,
+      }
     }
   } catch {
     // Bridge down or slow — stay on the browser engines rather than blocking
@@ -70,7 +87,9 @@ export async function probeCapabilities(): Promise<Capabilities> {
 /** A short human label for the HUD: what voice stack is actually in play. */
 export function engineLabel(): string {
   const c = current
-  if (c.stt && c.tts) return 'ElevenLabs'
+  if (c.stt && c.tts && c.ttsEngine !== 'edge') return 'ElevenLabs'
+  if (c.tts && c.ttsEngine === 'chatterbox') return 'own voice (Chatterbox)'
+  if (c.tts && c.ttsEngine === 'edge') return c.stt ? 'ElevenLabs + Edge voice' : 'Edge neural voice'
   if (c.tts) return 'ElevenLabs voice'
   // env.elevenKey is only meaningful in direct mode; harmless to mention.
   if (env.elevenKey && BACKEND !== 'bridge') return 'ElevenLabs (direct)'
