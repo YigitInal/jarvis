@@ -161,10 +161,6 @@ const ABBREVIATION =
  */
 const MAX_UNSPOKEN = 220
 
-/** A comma, semicolon or colon at least a few words in: where the first line
- *  of an answer may be cut early for a slow local voice. */
-const FIRST_CLAUSE = /^.{18,}?[,;:]\s/s
-
 // ---------------------------------------------------------------------------
 // Voice selection
 // ---------------------------------------------------------------------------
@@ -384,8 +380,6 @@ export function createSpeaker(): Speaker {
   const queue: Item[] = []
   let buffer = ''
   let cancelled = false
-  /** Whether the opening line has been cut off and queued yet. */
-  let firstCut = false
   let outLevel = 0
   let pumping = false
 
@@ -723,22 +717,6 @@ export function createSpeaker(): Speaker {
       if (cancelled) return
       buffer += delta
 
-      // A voice generated on the user's own GPU (Chatterbox) takes about as
-      // long to make a line as to say it, so the first line is what you wait
-      // for. Cut it at the first comma instead of the first full stop: a short
-      // opening clause is ready in half the time, and the rest of the sentence
-      // is generated while it plays.
-      if (!firstCut && caps().ttsEngine === 'chatterbox' && !USE_ELEVENLABS) {
-        const clause = FIRST_CLAUSE.exec(buffer)
-        const stop = SENTENCE_END.exec(buffer)
-        if (clause && (!stop || clause.index < stop.index)) {
-          const cut = clause.index + clause[0].length
-          firstCut = true
-          enqueue(buffer.slice(0, cut))
-          buffer = buffer.slice(cut)
-        }
-      }
-
       // Drain every complete sentence sitting in the buffer.
       for (;;) {
         const m = SENTENCE_END.exec(buffer)
@@ -757,7 +735,6 @@ export function createSpeaker(): Speaker {
           buffer = buffer.slice(wider)
           continue
         }
-        firstCut = true
         enqueue(candidate)
         buffer = buffer.slice(cut)
       }
