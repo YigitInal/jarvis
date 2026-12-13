@@ -72,6 +72,8 @@ class Voice:
         if device == "cpu":
             print("[voice] UYARI: ekran kartı (CUDA) bulunamadı, işlemci ile çok yavaş olacak.",
                   file=sys.stderr)
+        if device == "cuda":
+            print(f"[voice] ekran kartı: {torch.cuda.get_device_name(0)}")
         print(f"[voice] model yükleniyor ({device}) - ilk seferde birkaç GB indirilir...")
         self.model = ChatterboxMultilingualTTS.from_pretrained(device=device)
         self.device = device
@@ -86,12 +88,19 @@ class Voice:
         else:
             print("[voice] --voice verilmedi, Chatterbox'ın varsayılan sesi kullanılacak.")
         self.lock = threading.Lock()
+        # The first generation on a GPU is several times slower than the rest
+        # (CUDA start-up, kernel selection). Pay that here, not on AREM's first
+        # sentence.
+        print("[voice] ısınıyor...")
+        t0 = time.time()
+        self.speak("Merhaba.")
+        print(f"[voice] ısınma {time.time() - t0:.1f} sn")
 
     def speak(self, text):
         with self.lock:
             wav = self.model.generate(text, language_id=self.language, **self.opts)
         samples = wav.squeeze(0).detach().cpu().numpy()
-        return to_wav_bytes(samples, self.model.sr)
+        return to_wav_bytes(samples, self.model.sr), len(samples) / self.model.sr
 
 
 def make_handler(voice):
@@ -128,11 +137,15 @@ def make_handler(voice):
                 return self._send(400, b'{"error":"no text"}')
             t0 = time.time()
             try:
-                audio = voice.speak(text)
+                audio, seconds = voice.speak(text)
             except Exception as e:  # keep serving; the bridge falls back
                 print(f"[voice] hata: {e}", file=sys.stderr)
                 return self._send(500, json.dumps({"error": str(e)}).encode())
-            print(f"[voice] {time.time() - t0:.1f}s  {text[:60]}")
+            took = time.time() - t0
+            # Under 1.0x the line is made faster than it is spoken, so the next
+            # one is always ready in time; over 1.0x there are gaps.
+            print(f"[voice] {took:.1f} sn üretim / {seconds:.1f} sn ses "
+                  f"({took / max(seconds, 0.1):.1f}x)  {text[:50]}")
             self._send(200, audio, "audio/wav")
 
     return Handler
