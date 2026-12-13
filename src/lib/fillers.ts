@@ -1,3 +1,5 @@
+import { IS_TURKISH } from '../config'
+
 /**
  * Filler speech.
  *
@@ -17,8 +19,12 @@
  *     so it goes at the end, and only sometimes.
  */
 
+/** The English line set, or the Turkish one when JARVIS speaks Turkish.
+ *  "Sir" becomes "efendim", in the same positions. */
+const t = <T,>(en: T, tr: T): T => (IS_TURKISH ? tr : en)
+
 /** Said as soon as the first tool fires, before any answer exists. */
-const WORKING = [
+const WORKING = t([
   'Working on it, sir.',
   'Compiling.',
   'Retrieving.',
@@ -27,26 +33,48 @@ const WORKING = [
   'Running the query now.',
   'Searching.',
   'Under way.',
-]
+], [
+  'Üzerinde çalışıyorum, efendim.',
+  'Derleniyor.',
+  'Getiriliyor.',
+  'Arşive erişiliyor.',
+  'Çapraz kontrol ediliyor.',
+  'Sorgu çalıştırılıyor.',
+  'Aranıyor.',
+  'İşlem sürüyor.',
+])
 
 /** Acknowledging an order where no tool is involved. */
-const ACKNOWLEDGE = [
+const ACKNOWLEDGE = t([
   'As you wish, sir.',
   'Very good, sir.',
   'Certainly.',
   'Understood.',
   'Consider it done.',
   'Directly, sir.',
-]
+], [
+  'Nasıl isterseniz, efendim.',
+  'Pekâlâ, efendim.',
+  'Elbette.',
+  'Anlaşıldı.',
+  'Oldu bilin.',
+  'Derhal, efendim.',
+])
 
 /** Answering to his name, before the user has said what they want. */
-const ATTENTION = [
+const ATTENTION = t([
   'Yes, sir?',
   'Sir?',
   'At your service, sir.',
   'Standing by.',
   'Awake, sir.',
-]
+], [
+  'Buyurun, efendim?',
+  'Efendim?',
+  'Emrinizdeyim, efendim.',
+  'Hazırım.',
+  'Dinliyorum, efendim.',
+])
 
 /**
  * Avoids repeating the same phrase twice running, which is what makes canned
@@ -91,7 +119,10 @@ type Rule = {
   lines: string[]
 }
 
-const FOOTAGE = ['Assembling the footage.', 'Rendering the sequence.']
+const FOOTAGE = t(
+  ['Assembling the footage.', 'Rendering the sequence.'],
+  ['Görüntüler birleştiriliyor.', 'Sekans işleniyor.'],
+)
 
 const BY_TOOL: Rule[] = [
   // Video sits above image because higgsfield and palmier both do either, so
@@ -101,50 +132,62 @@ const BY_TOOL: Rule[] = [
   {
     server: /higgsfield|openrouter-image|dalle|flux|midjourney/,
     tool: /image|photo|thumbnail|render|upscale|seedream/,
-    lines: ['Rendering.', 'Composing it now.'],
+    lines: t(['Rendering.', 'Composing it now.'], ['İşleniyor.', 'Görsel hazırlanıyor.']),
   },
   // The editors, once the two rules that read the verb have had their turn.
   { server: /palmier|heygen|runway|descript/, lines: FOOTAGE },
   {
     server: /playwright|puppeteer|browserbase|chrome/,
     tool: /\bbrowser\b|navigate/,
-    lines: ['Opening the browser.', 'Navigating.'],
+    lines: t(['Opening the browser.', 'Navigating.'], ['Tarayıcı açılıyor.', 'Sayfaya gidiliyor.']),
   },
   {
     server: /android|\badb\b|simulator/,
     tool: /\bdevice\b|\bapk\b|\bphone\b/,
-    lines: ['Reaching the device.', 'Connecting to your phone.'],
+    lines: t(
+      ['Reaching the device.', 'Connecting to your phone.'],
+      ['Cihaza ulaşılıyor.', 'Telefonunuza bağlanılıyor.'],
+    ),
   },
   {
     server: /gmail|\bmail\b/,
     tool: /gmail|\bmail\b|email|inbox/,
-    lines: ['Checking your mail.', 'Reading the inbox.'],
+    lines: t(
+      ['Checking your mail.', 'Reading the inbox.'],
+      ['Postanız kontrol ediliyor.', 'Gelen kutusu okunuyor.'],
+    ),
   },
   // Calendar keys off "calendar" alone. "event" used to live here, which is how
   // a Mixpanel event query came out as "Checking your calendar."
   {
     tool: /calendar|\bdiary\b|\bmeeting\b/,
-    lines: ['Checking your calendar.', 'Consulting the diary.'],
+    lines: t(
+      ['Checking your calendar.', 'Consulting the diary.'],
+      ['Takviminiz kontrol ediliyor.', 'Ajandaya bakılıyor.'],
+    ),
   },
   {
     server: /elevenlabs|openai-tts/,
     tool: /speech|\bvoice\b|\btts\b|text_to_sound/,
-    lines: ['Synthesising.', 'Working on it, sir.'],
+    lines: t(['Synthesising.', 'Working on it, sir.'], ['Ses sentezleniyor.', 'Üzerinde çalışıyorum, efendim.']),
   },
   {
     server: /spotify|sonos/,
     tool: /\bplay\b|\bmusic\b|playlist|\btrack\b/,
-    lines: ['Queuing it up.', 'Putting it on.'],
+    lines: t(['Queuing it up.', 'Putting it on.'], ['Sıraya alınıyor.', 'Açılıyor.']),
   },
   {
     server: /^home|homeassistant|\bhue\b|\bhass\b/,
     tool: /\blights?\b|thermostat|\bdimmer\b/,
-    lines: ['Adjusting it now.', 'Seeing to it, sir.'],
+    lines: t(['Adjusting it now.', 'Seeing to it, sir.'], ['Ayarlanıyor.', 'Hallediliyor, efendim.']),
   },
   {
     server: /github|linear|jira|sentry/,
     tool: /\brepo\b|repository|\bissues?\b|pull_request|\bcommit\b/,
-    lines: ['Checking the repository.', 'Consulting the tracker.'],
+    lines: t(
+      ['Checking the repository.', 'Consulting the tracker.'],
+      ['Depo kontrol ediliyor.', 'Kayıtlara bakılıyor.'],
+    ),
   },
   // Also where the anonymously named analytics servers land — theirs are bare
   // UUIDs, so only the tool half says anything: Get-Report, Get-Events,
@@ -153,12 +196,12 @@ const BY_TOOL: Rule[] = [
   {
     server: /mixpanel|clarity|posthog|amplitude/,
     tool: /analytic|\bmetrics?\b|\breports?\b|\bevents?\b|cohort|funnel|dashboard|\bquery\b/,
-    lines: ['Running the query.', 'Pulling the figures.'],
+    lines: t(['Running the query.', 'Pulling the figures.'], ['Sorgu çalıştırılıyor.', 'Rakamlar çekiliyor.']),
   },
   {
     server: /\bexa\b|serper|serpapi|perplexity|tavily|brave/,
     tool: /search|\bweb\b|\bfetch\b|crawl|research/,
-    lines: ['Searching.', 'Consulting the record.'],
+    lines: t(['Searching.', 'Consulting the record.'], ['Aranıyor.', 'Kayıtlara başvuruluyor.']),
   },
 ]
 

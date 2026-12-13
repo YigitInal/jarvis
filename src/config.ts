@@ -75,6 +75,20 @@ export const BRIDGE_WS_URL = str(import.meta.env.VITE_BRIDGE_URL) ?? 'ws://local
 export const BRIDGE_HTTP_URL = BRIDGE_WS_URL.replace(/^ws/, 'http')
 
 /**
+ * The language JARVIS listens and speaks in, as a BCP-47 tag ('tr-TR',
+ * 'en-GB', ...). Defaults to Turkish.
+ *
+ * It sets the browser's speech recognition language and decides which system
+ * voices count as candidates. The bridge has its own JARVIS_LANG for the
+ * persona and for ElevenLabs; keep the two on the same language.
+ */
+export const LANG = str(import.meta.env.VITE_JARVIS_LANG) ?? 'tr-TR'
+/** 'tr', 'en', ... — the part before the region. */
+export const LANG_BASE = LANG.split(/[-_]/)[0].toLowerCase()
+export const IS_TURKISH = LANG_BASE === 'tr'
+export const IS_ENGLISH = LANG_BASE === 'en'
+
+/**
  * Speech output engine.
  *
  * false (default) — the browser's own speechSynthesis. Runs on-device, so
@@ -107,12 +121,19 @@ export const USE_ELEVENLABS = flag(
  *     quantisation often silently falls back to CPU on WebGPU, which is the
  *     likely cause.
  */
-export const TTS_ENGINE: 'kokoro' | 'system' = choice(
+const CHOSEN_ENGINE: 'kokoro' | 'system' = choice(
   'VITE_TTS_ENGINE',
   import.meta.env.VITE_TTS_ENGINE,
   ['kokoro', 'system'] as const,
   'system',
 )
+/** Kokoro's voices are English only, so any other language uses the system
+ *  voice (or ElevenLabs, which speaks Turkish). */
+export const TTS_ENGINE: 'kokoro' | 'system' =
+  CHOSEN_ENGINE === 'kokoro' && !IS_ENGLISH ? 'system' : CHOSEN_ENGINE
+if (CHOSEN_ENGINE !== TTS_ENGINE) {
+  console.warn(`[jarvis] Kokoro has no ${LANG} voice — using the system voice instead.`)
+}
 
 /**
  * Which Kokoro voice. All four are British male:
@@ -301,4 +322,10 @@ Using tools:
 - If a tool fails or isn't connected, one plain sentence saying so.
 - For anything outward-facing or destructive (sending mail, posting, paying,
   deleting) say exactly what you're about to do and wait for confirmation.
-- If you don't know, say you don't know.`
+- If you don't know, say you don't know.` +
+  (IS_TURKISH
+    ? `
+
+Language: always speak Turkish, whatever language these instructions are in.
+Address the user as "efendim" instead of "sir".`
+    : '')

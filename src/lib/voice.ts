@@ -1,4 +1,4 @@
-import { BRIDGE_HTTP_URL } from '../config'
+import { BRIDGE_HTTP_URL, LANG } from '../config'
 import { getMic } from './audio'
 import { speakingNow, speakingSince } from './tts'
 import { startVad, type Vad } from './vad'
@@ -78,7 +78,12 @@ const WAKE_DEBOUNCE = 1500
  * indication why. Better a rare false wake than a name that does not answer.
  */
 const WAKE =
-  /\b(?:hey|hi|ok|okay|yo)?\s*(?:jarvis|jarvys|jervis|jarvis's|travis|jarviss|java's|jarv)\b(?!'s)/i
+  /(?<![\p{L}\p{N}])(?:(?:hey|hi|ok|okay|yo|selam|merhaba|alo|hadi)[\s,]*)?(?:jarvis|jarvys|jervis|travis|jarviss|java's|jarv|carvis|cervis|çarvis|jarviz|carviz|yarvis|yarviz|cörvis)(?![\p{L}\p{N}])(?!'s)/iu
+// The second half of the alternates is what a Turkish (tr-TR) recogniser makes
+// of the same name: it spells the English J as C or Y and the final S as Z.
+// Turkish greetings (selam, merhaba, alo, hadi) work as the optional prefix.
+// \b only knows ASCII letters, so the boundaries are written out with \p{L}
+// to keep ç, ö and friends from counting as a word break.
 
 /** Everything after the wake phrase, which is usually the actual command. */
 function afterWake(text: string): string {
@@ -123,7 +128,7 @@ function afterWake(text: string): string {
  * last word of a real request.
  */
 const CONTINUES =
-  /\b(and|or|but|so|because|since|if|when|while|that|which|who|whose|to|of|in|on|at|by|for|with|from|about|into|onto|over|under|between|through|the|a|an|my|your|his|her|its|our|their|is|are|was|were|be|been|do|does|did|have|has|had|can|could|would|should|will|shall|might|must|like|than|then|as|very|really|just|some|any|all|both|either|neither)$/i
+  /^(and|or|but|so|because|since|if|when|while|that|which|who|whose|to|of|in|on|at|by|for|with|from|about|into|onto|over|under|between|through|the|a|an|my|your|his|her|its|our|their|is|are|was|were|be|been|do|does|did|have|has|had|can|could|would|should|will|shall|might|must|like|than|then|as|very|really|just|some|any|all|both|either|neither|ve|veya|ama|fakat|ancak|çünkü|eğer|ile|için|gibi|bir|bu|şu|hem|yani)$/iu
 
 /** Trailing punctuation a transcriber emits mid-thought. */
 const TRAILS = /[,;:–—-]$/
@@ -257,7 +262,7 @@ function makeAssembler(h: {
 const norm = (s: string) =>
   s
     .toLowerCase()
-    .replace(/[^a-z0-9' ]+/g, ' ')
+    .replace(/[^\p{L}\p{M}\p{N}' ]+/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()
 
@@ -267,7 +272,7 @@ const norm = (s: string) =>
  * would be the single most infuriating failure this file could have.
  */
 const OVERRIDE =
-  /\b(stop|wait|jarvis|cancel|enough|quiet|hold on|shut up|never ?mind|forget it|no)\b/i
+  /(?<![\p{L}\p{N}])(stop|wait|jarvis|cancel|enough|quiet|hold on|shut up|never ?mind|forget it|no|dur|bekle|sus|yeter|iptal|vazgeç|boş ?ver|kes|hayır)(?![\p{L}\p{N}])/iu
 
 /**
  * Words too common to be evidence of anything.
@@ -284,7 +289,12 @@ const STOP = new Set(
     'our their what which who how why when where do does did can could would ' +
     'should will shall not no yes if then than as about into over under out up ' +
     'down one two three first second third now here there just very really got ' +
-    'get have has had say said tell me okay ok well right').split(' '),
+    'get have has had say said tell me okay ok well right ' +
+    // Turkish
+    've veya ya da ile ama fakat ki bu şu o bir ben sen biz siz onlar beni ' +
+    'seni bana sana benim senin mi mı mu mü ne nasıl neden niye nerede ne ' +
+    'zaman kim hangi var yok evet hayır için gibi daha çok en şimdi burada ' +
+    'orada sadece gerçekten tamam peki iyi efendim olarak olan değil').split(' '),
 )
 
 /**
@@ -760,7 +770,7 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
     rec = new Ctor()
     rec.continuous = true
     rec.interimResults = true
-    rec.lang = 'en-GB'
+    rec.lang = LANG
     rec.onstart = () => {
       running = true
       diag.running = true
