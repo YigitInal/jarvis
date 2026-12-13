@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useStore, accentFor, type Phase } from '../store'
-import { ASSISTANT_NAME, IS_TURKISH } from '../config'
+import { ASSISTANT_NAME, IS_TURKISH, L } from '../config'
 import { Suggestions } from './Suggestions'
 import { BladeSweep, Blades } from './Blades'
 import { Effects } from './Effects'
@@ -222,8 +222,8 @@ export function Hud() {
       {/* Left rail: which integrations are live */}
       {ui.chrome.systems && (
         <aside className="rail rail-left">
-          <div className="rail-title">SYSTEMS</div>
-          {connected.length === 0 && <div className="rail-item dim">none linked</div>}
+          <div className="rail-title">{L('SYSTEMS', 'SİSTEMLER')}</div>
+          {connected.length === 0 && <div className="rail-item dim">{L('none linked', 'bağlı yok')}</div>}
           {connected.map((c) => (
             <div key={c} className="rail-item">
               <span className="tick" />
@@ -239,7 +239,7 @@ export function Hud() {
 
       {/* Right rail: live telemetry, mostly for flavour */}
       <aside className="rail rail-right">
-        <div className="rail-title">SIGNAL</div>
+        <div className="rail-title">{L('SIGNAL', 'SİNYAL')}</div>
         <div className="meter">
           <div className="meter-fill" style={{ transform: `scaleY(${level})` }} />
         </div>
@@ -338,7 +338,7 @@ export function Hud() {
           {voice && (
             <>
               {' · '}
-              <kbd>V</kbd> voice: {voice.replace(/\(.*?\)/g, '').trim()}
+              <kbd>V</kbd> {L('voice', 'ses')}: {voice.replace(/\(.*?\)/g, '').trim()}
             </>
           )}
         </span>
