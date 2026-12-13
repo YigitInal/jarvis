@@ -138,7 +138,8 @@ The loop is designed so that nothing silently dies and barge-in feels natural.
   `tr-TR-AhmetNeural` for Turkish), fetched by the bridge with no key. If that
   call fails it falls back to the browser's `speechSynthesis`, and if the OS
   voice itself is broken it latches over to the server voice. `JARVIS_TTS`
-  picks the engine by hand.
+  picks the engine by hand. For a voice of your own, run the local Chatterbox
+  server in [`voice-server/`](voice-server/README.md); the bridge finds it.
 
 So it works with no keys and auto-upgrades when a key appears — there is no flag
 to set. Capability detection lives in `src/lib/capabilities.ts`, which probes the
@@ -257,9 +258,10 @@ Everything is optional in bridge mode. Frontend settings live in `.env.local`
 | `JARVIS_CHROME_PIPE` | none | WSL only: the Windows pipe name the browser relay connects to |
 | `JARVIS_DEBUG` | off | `1` logs every agent message to the bridge terminal, answer text and tool calls included |
 | `JARVIS_VOICE_ID` | none | ElevenLabs voice id |
-| `JARVIS_TTS` | `auto` | Voice engine: `auto` (ElevenLabs with a key, otherwise the free Edge neural voice), `edge`, `elevenlabs`, or `system` (browser voice only) |
+| `JARVIS_TTS` | `auto` | Voice engine: `auto` (ElevenLabs with a key, otherwise the free Edge neural voice), `edge`, `elevenlabs`, `chatterbox` (your own cloned voice from `voice-server/`), or `system` (browser voice only) |
 | `JARVIS_EDGE_VOICE` | by language | Edge neural voice, e.g. `tr-TR-AhmetNeural` (male) or `tr-TR-EmelNeural` (female); default per `JARVIS_LANG` |
 | `JARVIS_EDGE_RATE` | `+0%` | Edge voice speed, e.g. `+10%` or `-5%` |
+| `JARVIS_CHATTERBOX_URL` | `http://127.0.0.1:8790` | Local Chatterbox voice server (`voice-server/`); in `auto` it is used whenever it is running |
 | `ELEVENLABS_API_KEY` | none | Optional; enables the ElevenLabs voice + Scribe |
 
 ### Frontend (`.env.local`)

@@ -65,7 +65,7 @@ const ECHO_TAIL_MS = 1800
  * indistinguishable. This tells them apart at a glance.
  */
 export const diag = {
-  engine: 'system' as 'system' | 'kokoro' | 'elevenlabs' | 'edge',
+  engine: 'system' as 'system' | 'kokoro' | 'elevenlabs' | 'edge' | 'chatterbox',
   /** Utterances handed to an engine — the OS voice or an audio element. */
   spoken: 0,
   /**
@@ -270,6 +270,7 @@ function pickVoice(): SpeechSynthesisVoice | null {
  *  always naming a speechSynthesis voice that a cloud or neural engine has
  *  quietly replaced. */
 export function currentVoiceName(): string {
+  if (caps().ttsEngine === 'chatterbox' && !USE_ELEVENLABS) return 'AREM (Chatterbox)'
   if (caps().ttsEngine === 'edge' && !USE_ELEVENLABS) return edgeVoiceLabel()
   if (USE_ELEVENLABS || caps().tts) return 'ElevenLabs'
   if (TTS_ENGINE === 'kokoro' && !kokoro.isUnavailable()) {
@@ -286,8 +287,10 @@ function edgeVoiceLabel(): string {
 }
 
 /** Which server engine fetchCloudAudio is about to use, for diagnostics. */
-const serverEngine = (): 'elevenlabs' | 'edge' =>
-  caps().ttsEngine === 'edge' && !USE_ELEVENLABS ? 'edge' : 'elevenlabs'
+const serverEngine = (): 'elevenlabs' | 'edge' | 'chatterbox' => {
+  const e = caps().ttsEngine
+  return (e === 'edge' || e === 'chatterbox') && !USE_ELEVENLABS ? e : 'elevenlabs'
+}
 
 /** Step to the next candidate — lets you audition voices on your own machine
  *  rather than trusting a ranking to be right about how they sound. */
@@ -638,6 +641,8 @@ export function createSpeaker(): Speaker {
           ? KOKORO_VOICE
           : diag.engine === 'edge'
             ? edgeVoiceLabel()
+            : diag.engine === 'chatterbox'
+              ? 'AREM (Chatterbox)'
             : 'ElevenLabs'
 
       let read: (() => number) | null = null

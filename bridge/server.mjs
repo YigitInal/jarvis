@@ -593,23 +593,55 @@ const VOICE_ID = process.env.JARVIS_VOICE_ID ?? 'JBFqnCBsd6RMkjVDRZzb'
 
 /**
  * Which voice /tts speaks with, from JARVIS_TTS:
- *   auto (default)  ElevenLabs when a key is present, otherwise the free Edge
- *                   neural voice
+ *   auto (default)  ElevenLabs when a key is present, otherwise your own
+ *                   voice if the local Chatterbox server is running, otherwise
+ *                   the free Edge neural voice
  *   elevenlabs      ElevenLabs only
  *   edge            the Edge neural voice, even when an ElevenLabs key exists
+ *   chatterbox      your own voice, from the local Chatterbox server in
+ *                   voice-server/ (JARVIS_CHATTERBOX_URL); the Edge voice
+ *                   covers for it when it is not running
  *   system          no server voice: the browser's own speechSynthesis
  */
 const TTS_MODE = (() => {
   const v = (process.env.JARVIS_TTS ?? 'auto').trim().toLowerCase()
-  return ['auto', 'elevenlabs', 'edge', 'system'].includes(v) ? v : 'auto'
+  return ['auto', 'elevenlabs', 'edge', 'chatterbox', 'system'].includes(v) ? v : 'auto'
 })()
 
-/** The engine /tts uses right now: 'elevenlabs', 'edge' or null for none. */
+const CHATTERBOX_URL = (
+  process.env.JARVIS_CHATTERBOX_URL?.trim() || 'http://127.0.0.1:8790'
+).replace(/\/+$/, '')
+
+/** The engine /tts uses right now: 'elevenlabs', 'edge', 'chatterbox' or null. */
 function ttsEngine() {
   if (TTS_MODE === 'system') return null
-  if (TTS_MODE === 'edge') return 'edge'
+  if (TTS_MODE === 'edge' || TTS_MODE === 'chatterbox') return TTS_MODE
   if (elevenKey()) return 'elevenlabs'
-  return TTS_MODE === 'auto' ? 'edge' : null
+  if (TTS_MODE !== 'auto') return null
+  return chatterboxUp ? 'chatterbox' : 'edge'
+}
+
+/**
+ * Whether the local voice server answers, checked at start and every 20
+ * seconds, so in auto mode starting voice-server/ is all it takes for AREM to
+ * speak in his own voice, with no setting to change.
+ */
+let chatterboxUp = false
+async function probeChatterbox() {
+  try {
+    const res = await fetch(`${CHATTERBOX_URL}/health`, {
+      signal: AbortSignal.timeout(1500),
+    })
+    const up = res.ok
+    if (up && !chatterboxUp) console.log(`[jarvis] own voice server found at ${CHATTERBOX_URL}`)
+    chatterboxUp = up
+  } catch {
+    chatterboxUp = false
+  }
+}
+if (TTS_MODE === 'auto') {
+  void probeChatterbox()
+  setInterval(probeChatterbox, 20_000).unref()
 }
 
 const EDGE_VOICE = edgeVoiceFor(LANG === 'auto' ? 'en' : LANG)
@@ -621,6 +653,28 @@ const EDGE_RATE = edgeRate()
  * voice, and the answer would stutter.
  */
 let edgeDownUntil = 0
+
+/** Same idea for the local voice server: if it is not running, use the Edge
+ *  voice for half a minute before asking it again. */
+let chatterboxDownUntil = 0
+
+/**
+ * One sentence from the local Chatterbox server, as WAV bytes. A GPU takes a
+ * second or two per sentence, which the speaker hides by asking one sentence
+ * ahead; past 30 seconds something is wrong and the Edge voice takes over.
+ */
+async function synthesiseChatterbox(text) {
+  const res = await fetch(`${CHATTERBOX_URL}/tts`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ text }),
+    signal: AbortSignal.timeout(30_000),
+  })
+  if (!res.ok) throw new Error(`voice server answered ${res.status}`)
+  const audio = Buffer.from(await res.arrayBuffer())
+  if (!audio.length) throw new Error('voice server returned no audio')
+  return audio
+}
 
 /**
  * Where /file is permitted to read from, and how big a read may get.
@@ -861,7 +915,7 @@ const handleRequest = async (req, res) => {
         ok: true,
         tts: Boolean(engine),
         ttsEngine: engine,
-        ttsVoice: engine === 'edge' ? EDGE_VOICE : null,
+        ttsVoice: engine === 'edge' ? EDGE_VOICE : engine === 'chatterbox' ? 'Chatterbox' : null,
         stt: eleven,
       }),
     )
@@ -1021,7 +1075,24 @@ const handleRequest = async (req, res) => {
       res.writeHead(400, cors)
       return res.end('no text')
     }
-    if (engine === 'edge') {
+    if (engine === 'chatterbox' && Date.now() >= chatterboxDownUntil) {
+      try {
+        const audio = await synthesiseChatterbox(text)
+        res.writeHead(200, {
+          ...cors,
+          'content-type': 'audio/wav',
+          'content-length': audio.length,
+          'cache-control': 'no-cache',
+        })
+        return res.end(audio)
+      } catch (err) {
+        chatterboxDownUntil = Date.now() + 30_000
+        console.warn(
+          `[jarvis] own voice (Chatterbox at ${CHATTERBOX_URL}) failed (${err?.message ?? err}); using the Edge voice for 30 s`,
+        )
+      }
+    }
+    if (engine === 'edge' || engine === 'chatterbox') {
       if (Date.now() < edgeDownUntil) {
         res.writeHead(503, cors)
         return res.end('edge voice unavailable')
@@ -1243,7 +1314,9 @@ console.log(`[jarvis] language ${LANG} (JARVIS_LANG)`)
   const engine = ttsEngine()
   console.log(
     `[jarvis] voice: ${
-      engine === 'edge'
+      engine === 'chatterbox'
+        ? `your own voice via Chatterbox at ${CHATTERBOX_URL} (Edge ${EDGE_VOICE} if it is down)`
+        : engine === 'edge'
         ? `${EDGE_VOICE} (Edge neural, JARVIS_TTS=${TTS_MODE})`
         : engine === 'elevenlabs'
           ? 'ElevenLabs'

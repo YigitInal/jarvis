@@ -23,7 +23,7 @@ export type Capabilities = {
   /** A server voice is reachable via the bridge's /tts. */
   tts: boolean
   /** Which server voice that is: ElevenLabs, or the free Edge neural voice. */
-  ttsEngine?: 'elevenlabs' | 'edge' | null
+  ttsEngine?: 'elevenlabs' | 'edge' | 'chatterbox' | null
   /** The Edge voice's name, e.g. tr-TR-AhmetNeural. */
   ttsVoice?: string | null
 }
@@ -63,7 +63,7 @@ export async function probeCapabilities(): Promise<Capabilities> {
       const h = (await res.json()) as {
         stt?: boolean
         tts?: boolean
-        ttsEngine?: 'elevenlabs' | 'edge' | null
+        ttsEngine?: 'elevenlabs' | 'edge' | 'chatterbox' | null
         ttsVoice?: string | null
       }
       const tts = Boolean(h.tts)
@@ -88,6 +88,7 @@ export async function probeCapabilities(): Promise<Capabilities> {
 export function engineLabel(): string {
   const c = current
   if (c.stt && c.tts && c.ttsEngine !== 'edge') return 'ElevenLabs'
+  if (c.tts && c.ttsEngine === 'chatterbox') return 'own voice (Chatterbox)'
   if (c.tts && c.ttsEngine === 'edge') return c.stt ? 'ElevenLabs + Edge voice' : 'Edge neural voice'
   if (c.tts) return 'ElevenLabs voice'
   // env.elevenKey is only meaningful in direct mode; harmless to mention.
