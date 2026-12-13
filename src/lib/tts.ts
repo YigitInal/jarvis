@@ -5,6 +5,9 @@ import {
   TTS_ENGINE,
   KOKORO_VOICE,
   BRIDGE_HTTP_URL,
+  LANG,
+  LANG_BASE,
+  IS_ENGLISH,
 } from '../config'
 import * as kokoro from './kokoro'
 import { caps } from './capabilities'
@@ -162,7 +165,13 @@ const MAX_UNSPOKEN = 220
 // Voice selection
 // ---------------------------------------------------------------------------
 
-const VOICE_PREF_KEY = 'jarvis.voice'
+// One saved choice per language, so a voice picked in English does not stick
+// to Turkish (where it would read Turkish with an English accent).
+const VOICE_PREF_KEY = IS_ENGLISH ? 'jarvis.voice' : `jarvis.voice.${LANG_BASE}`
+
+/** Does this voice speak the configured language? */
+const speaksLang = (v: SpeechSynthesisVoice) =>
+  new RegExp(`^${LANG_BASE}(?:[-_]|$)`, 'i').test(v.lang)
 
 /**
  * Rank installed voices by how close they are to the character: a British
@@ -174,6 +183,7 @@ const VOICE_PREF_KEY = 'jarvis.voice'
  * Voice → Manage Voices) and once installed it appears here automatically.
  */
 function score(v: SpeechSynthesisVoice): number {
+  if (!IS_ENGLISH) return scoreOther(v)
   const n = v.name.toLowerCase()
   let s = 0
 
@@ -204,6 +214,22 @@ function score(v: SpeechSynthesisVoice): number {
   return s
 }
 
+/**
+ * Any other language: every voice in it is a candidate, ranked so a male
+ * neural voice comes first. On Windows 11 the Turkish ones are Microsoft
+ * Ahmet and Emel Online (Natural) in Edge, and Microsoft Tolga as the
+ * installed desktop voice (Settings > Time & language > Speech > Add voices).
+ */
+function scoreOther(v: SpeechSynthesisVoice): number {
+  const n = v.name.toLowerCase()
+  let s = 50
+  if (/\b(ahmet|tolga)\b/.test(n)) s += 50
+  if (/natural|neural|online|premium|enhanced/.test(n)) s += 30
+  if (/\b(emel|filiz|yelda|seda)\b/.test(n)) s -= 5
+  if (v.lang.toLowerCase().replace('_', '-') === LANG.toLowerCase()) s += 5
+  return s
+}
+
 /** Only voices that scored on a name match, not merely on being English —
  *  otherwise the picker cycles through a dozen US novelty voices. */
 const USABLE = 40
@@ -212,7 +238,7 @@ const USABLE = 40
 export function candidateVoices(): SpeechSynthesisVoice[] {
   return speechSynthesis
     .getVoices()
-    .filter((v) => /^en/i.test(v.lang))
+    .filter(speaksLang)
     .map((v) => ({ v, s: score(v) }))
     .filter((x) => x.s >= USABLE)
     .sort((a, b) => b.s - a.s)
@@ -236,7 +262,7 @@ function pickVoice(): SpeechSynthesisVoice | null {
     localStorage.removeItem(VOICE_PREF_KEY)
   }
 
-  cachedVoice = candidateVoices()[0] ?? all.find((v) => /^en/i.test(v.lang)) ?? null
+  cachedVoice = candidateVoices()[0] ?? all.find(speaksLang) ?? null
   return cachedVoice
 }
 
@@ -323,7 +349,7 @@ function shape(text: string): string {
       // The vocative wants its comma — that small beat before "sir" does most
       // of the characterisation. Anchored to a following pause or end of line
       // so the honorific is left alone: "Sir Isaac Newton" is not a vocative.
-      .replace(/([^,\s])\s+(sir)(\s*[.,!?;:]|\s*$)/gi, '$1, $2$3')
+      .replace(/([^,\s])\s+(sir|efendim)(\s*[.,!?;:]|\s*$)/gi, '$1, $2$3')
       .replace(/\s+/g, ' ')
       .trim()
   )
@@ -477,7 +503,7 @@ export function createSpeaker(): Speaker {
       const u = new SpeechSynthesisUtterance(text)
       const voice = pickVoice()
       if (voice) u.voice = voice
-      u.lang = voice?.lang ?? 'en-GB'
+      u.lang = voice?.lang ?? LANG
       // Deliberate, and deliberately invariant — the character's pace does not
       // change with stakes, and that steadiness is most of the effect. This
       // lands around 130 wpm, below the median for film dialogue.

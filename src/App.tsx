@@ -13,7 +13,7 @@ import * as hands from './lib/hands'
 import { listenForClap } from './lib/clap'
 import * as camera from './lib/camera'
 import * as kokoro from './lib/kokoro'
-import { TTS_ENGINE } from './config'
+import { TTS_ENGINE, IS_TURKISH, WAKE_NAME, WAKE_PREFIX } from './config'
 import { forTool, attention } from './lib/fillers'
 import {
   ask,
@@ -63,11 +63,14 @@ const newId = () =>
 
 /** The same mishearings voice.ts accepts for the wake word — otherwise a turn
  *  that woke him as "travis" gets that word sent on to the model as a question. */
-const NAME = '(?:jarvis|jarvys|jervis|travis|jarviss|java\'s|jarv)'
-/** A bare vocative — "Jarvis", "hey jarvis" — with nothing asked. */
-const BARE_NAME = new RegExp(`^(?:hey|hi|ok|okay|yo)?\\s*${NAME}[\\s,.!?]*$`, 'i')
-/** A leading vocative on a real command: "Jarvis, what's the weather". */
-const LEADING_NAME = new RegExp(`^(?:hey|hi|ok|okay|yo)?\\s*${NAME}\\b[\\s,.:!?-]*`, 'i')
+const NAME = WAKE_NAME
+/** A bare vocative — "Arem", "hey Arem" — with nothing asked. */
+const BARE_NAME = new RegExp(`^(?:${WAKE_PREFIX}[\\s,]*)?${NAME}[\\s,.!?]*$`, 'iu')
+/** A leading vocative on a real command: "Arem, hava nasıl". */
+const LEADING_NAME = new RegExp(
+  `^(?:${WAKE_PREFIX}[\\s,]*)?${NAME}(?:'\\p{L}+)?(?![\\p{L}\\p{N}])[\\s,.:!?-]*`,
+  'iu',
+)
 
 export default function App() {
   const store = useStore
@@ -598,7 +601,12 @@ export default function App() {
         silence()
         const demo = createSpeaker()
         speaker.current = demo
-        demo.say(`Voice set to ${name.replace(/\(.*?\)/g, '').trim()}. At your service, sir.`)
+        const shown = name.replace(/\(.*?\)/g, '').trim()
+        demo.say(
+          IS_TURKISH
+            ? `Ses ${shown} olarak ayarlandı. Emrinizdeyim, efendim.`
+            : `Voice set to ${shown}. At your service, sir.`,
+        )
         void demo.end()
         return
       }
@@ -640,7 +648,11 @@ export default function App() {
         silence()
         const t = createSpeaker()
         speaker.current = t
-        t.say('Audio test. If you can hear this, speech output is working, sir.')
+        t.say(
+          IS_TURKISH
+            ? 'Ses testi. Bunu duyabiliyorsanız konuşma çıkışı çalışıyor, efendim.'
+            : 'Audio test. If you can hear this, speech output is working, sir.',
+        )
         void t.end().then(() => {
           const d = (window as unknown as Record<string, Record<string, unknown>>).__tts
           console.info('[jarvis] audio test →', d)

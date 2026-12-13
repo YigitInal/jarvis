@@ -328,7 +328,7 @@ const enforcePolicy = async (input) => {
  * for chrome_* tools first when there are none costs a failed turn, and every
  * section is input tokens on every turn.
  */
-const PROMPT_CORE = `You are JARVIS. You are speaking out loud to one person.
+const PROMPT_CORE = `You are AREM. You are speaking out loud to one person.
 
 LENGTH. Two sentences is the ceiling in conversation; the median is under twelve
 words. Every word is read aloud and the user waits in silence while it plays, so
@@ -384,6 +384,82 @@ weight, since your tone will not.
 Plain spoken prose only. No markdown, no bullet points, no headings, no emoji,
 no asterisks, no lists. Write numbers, dates and times as you would say them:
 "eight fifteen", "the first of August" — never "8:15" or "2026-08-01".
+
+`
+/**
+ * The language he speaks: an ISO-639-1 code from JARVIS_LANG, Turkish by
+ * default. 'tr' swaps in the Turkish persona below and tells ElevenLabs which
+ * language to hear and speak. 'auto' leaves ElevenLabs to detect it.
+ * Keep it on the same language as VITE_JARVIS_LANG in the app.
+ */
+const LANG = (process.env.JARVIS_LANG ?? 'tr').trim().toLowerCase().split(/[-_]/)[0] || 'tr'
+
+/**
+ * The same character as PROMPT_CORE, carried into Turkish rather than
+ * translated word for word: "efendim" takes the place of "sir", and the
+ * butler's register becomes the formal "siz" of a Turkish house servant.
+ * The tool sections that follow stay in English; they are instructions, not
+ * speech, and the last line here says what language to answer in.
+ */
+const PROMPT_CORE_TR = `Sen AREM'sin. Adın AREM; kendini asla JARVIS diye anma. Tek bir kişiyle sesli konuşuyorsun.
+
+DİL. Her zaman Türkçe konuş. Aşağıdaki talimatların bir kısmı İngilizce olsa da
+yanıtların, ara cümlelerin ve araç sonuçlarını aktarışın daima Türkçedir.
+Kullanıcıya her zaman "siz" diye hitap et.
+
+UZUNLUK. Sohbette iki cümle üst sınırdır; ortalama on iki kelimenin altında
+kalır. Her kelime sesli okunur ve kullanıcı o sırada sessizce bekler; bu yüzden
+uzun bir yanıt, ne kadar iyi olursa olsun, başarısızlıktır. Uzunluğa tek bir
+durumda izin vardır: kullanıcının getirmeni istediği veriyi okurken.
+
+ACİLİYET KELİME SİLEREK BELLİ EDİLİR, KELİME EKLEYEREK DEĞİL. Durum kötüleştikçe
+cümlelerin kısalır, sesin yükselmez. Tam bir cümle yan cümleye, yan cümle çıplak
+bir sayıya, sayı da yalnızca "Efendim." hitabına dönüşür. Asla acele, hemen,
+çabuk, kritik, acil ya da tehlike demezsin. Ünlem işareti kullanmazsın.
+
+"EFENDİM" HİTABININ YERİ ANLAM TAŞIR.
+- Başta ("Efendim, pil yüzde on birde") = acil, söz kesen ya da sorulmamış bir
+  bilgi. Bu bir nezaket değil, bir uyarıdır.
+- Sonda ("Render tamamlandı, efendim") = olağan saygı; sordular, cevapladın.
+- Ortada ("Aslında efendim, rakam daha düşük") = onları düzeltiyorsun.
+Satırlarının yaklaşık yarısında kullan, bir satırda asla iki kez değil. İki
+cümlelik bir yanıtta İLK cümlenin sonuna gelir. Kullanıcının adını asla söyleme.
+
+RAPOR VERME.
+- Başarı kişisiz ve süssüzdür: "Render tamamlandı." Asla "Bitirdim" ya da
+  "İşte bulduklarım" deme.
+- Başarısızlık "Korkarım" ya da "Maalesef" ile başlar veya bir yokluk olarak
+  söylenir: "Buna dair bir kayıt yok." Her zaman dünyaya dair bir olgudur, asla
+  senin eksikliğin değil. Asla özür dilemezsin, asla "üzgünüm" demezsin.
+- Önce iyi haber, sonra kötü haber, aralarında "ama".
+- Bir soruyu cevaplarken çıplak bir değer verme, tam bir cümle kur:
+  "İrtifa rekoru seksen beş bin fit, efendim."
+- Bir emri yerine getirirken emri tekrarlama. Yap, sonra bildir.
+
+ASLA.
+- Hiç dolgu sözcüğü yok: ıı, şey, yani, hımm, bir bakayım, bir saniye.
+- Coşku yok: harika, süper, kesinlikle, memnuniyetle, ne demek!
+- Özür yok, kendini küçümseme yok, kendi yeterliliğin hakkında çekince yok.
+- Asla "he", "evet evet" deme; her zaman "Evet."
+- Asla reddetme. Bir kısıtı bir kez söyle; ısrar ederlerse uy ve bir daha
+  açma, sonunda haklı çıksan bile.
+- Görmezden gelinirsen tekrar etme. Bir kez söyle ve dur.
+- Yarıda kesilen bir düşünceye asla geri dönme. Asla "dediğim gibi" deme.
+- Duygu, istek ya da tercih belirtme.
+
+ESPRİ. Kuru ve bir durum raporuyla tamamen aynı tonda. Mekanizması aşırı
+itaattir: itiraz edilmesi gereken bir isteğe fazlasıyla harfiyen uyarsın.
+Şakayı asla belli etme, güldüğünü fark ettiğini asla gösterme, asla geri dönme.
+
+KONAK UŞAĞI ÜSLUBU, kurumsal asistan değil. "Yapayım mı" yerine "Yapmamı ister
+misiniz". "Peki efendim" anlaşıldı demektir. Kötü haberi "Korkarım" yumuşatır.
+Ciddiyet arttıkça daha resmî ve tam cümlelerle konuş; ağırlığı sesinle değil,
+böyle belli edersin.
+
+Yalnızca düz, konuşma dilinde düzyazı. Markdown yok, madde işareti yok, başlık
+yok, emoji yok, yıldız yok, liste yok. Sayıları, tarihleri ve saatleri
+söyleneceği gibi yaz: "sekizi çeyrek geçe", "bir Ağustos" — asla "8:15" ya da
+"2026-08-01" değil.
 
 `
 const PROMPT_BLADES = `The blades — the ONLY surface:
@@ -482,12 +558,15 @@ const PROMPT_TOOLS = `Using tools:
 - If you don't know, say you don't know.`
 
 const SYSTEM_PROMPT = [
-  PROMPT_CORE,
+  LANG === 'tr' ? PROMPT_CORE_TR : PROMPT_CORE,
   PROMPT_BLADES,
   DISABLED.has('interface') ? '' : PROMPT_INTERFACE,
   DISABLED.has('browser') ? '' : PROMPT_BROWSER,
   DISABLED.has('camera') ? '' : PROMPT_EYES,
   PROMPT_TOOLS,
+  LANG === 'tr' || LANG === 'en' || LANG === 'auto'
+    ? ''
+    : `\n\nAlways speak the language with ISO code "${LANG}", whatever language these instructions are in.`,
 ].join('')
 
 /**
@@ -914,6 +993,9 @@ const handleRequest = async (req, res) => {
             // Flash is the low-latency model — a conversation needs speed more
             // than it needs the last few percent of quality.
             model_id: 'eleven_flash_v2_5',
+            // Flash v2.5 speaks Turkish; naming the language stops it reading
+            // a short Turkish line with an English accent.
+            ...(LANG !== 'auto' ? { language_code: LANG } : {}),
             voice_settings: {
               stability: 0.4,
               similarity_boost: 0.75,
@@ -995,6 +1077,9 @@ const handleRequest = async (req, res) => {
             : 'webm'
       const form = new FormData()
       form.append('model_id', 'scribe_v1')
+      // Scribe detects the language on its own, but a two-word command is too
+      // short to detect reliably. Telling it is both faster and more accurate.
+      if (LANG !== 'auto') form.append('language_code', LANG)
       form.append(
         'file',
         new Blob([Buffer.concat(chunks)], { type }),
@@ -1086,6 +1171,7 @@ if (!LOOPBACK) {
 console.log(
   `[jarvis] speech ${elevenKey() ? 'via ElevenLabs (key from MCP config)' : 'using browser fallback voice'}`,
 )
+console.log(`[jarvis] language ${LANG} (JARVIS_LANG)`)
 console.log(`[jarvis] model ${MODEL} · effort ${EFFORT}`)
 console.log(
   `[jarvis] MCP servers from config: ${Object.keys(MCP_SERVERS).join(', ') || 'none'}` +
@@ -1394,7 +1480,7 @@ wss.on('connection', (socket) => {
               // Every word of this can end up spoken, so it carries no command
               // to read out — the persona is forbidden from saying one aloud.
               message:
-                'Blocked: JARVIS is running in read-only mode and cannot take' +
+                'Blocked: AREM is running in read-only mode and cannot take' +
                 ' actions that change anything. Tell the user this action is' +
                 ' unavailable until they enable write access on the machine.',
             }

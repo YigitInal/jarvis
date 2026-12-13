@@ -1,22 +1,34 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useStore, accentFor, type Phase } from '../store'
+import { ASSISTANT_NAME, IS_TURKISH } from '../config'
 import { Suggestions } from './Suggestions'
 import { BladeSweep, Blades } from './Blades'
 import { Effects } from './Effects'
 import { Pointer } from './Pointer'
 import { GestureGuide } from './GestureGuide'
 
-const statusText: Record<Phase, string> = {
-  offline: 'OFFLINE',
-  boot: 'INITIALISING',
-  dormant: 'STANDBY — SAY “HEY JARVIS”',
-  waking: 'ONLINE',
-  listening: 'LISTENING',
-  thinking: 'PROCESSING',
-  tooling: 'ACCESSING SYSTEMS',
-  speaking: 'RESPONDING',
-}
+const statusText: Record<Phase, string> = IS_TURKISH
+  ? {
+      offline: 'ÇEVRİMDIŞI',
+      boot: 'BAŞLATILIYOR',
+      dormant: `BEKLEMEDE — “HEY ${ASSISTANT_NAME}” DEYİN`,
+      waking: 'ÇEVRİMİÇİ',
+      listening: 'DİNLİYOR',
+      thinking: 'İŞLENİYOR',
+      tooling: 'SİSTEMLERE ERİŞİLİYOR',
+      speaking: 'YANITLIYOR',
+    }
+  : {
+      offline: 'OFFLINE',
+      boot: 'INITIALISING',
+      dormant: `STANDBY — SAY “HEY ${ASSISTANT_NAME}”`,
+      waking: 'ONLINE',
+      listening: 'LISTENING',
+      thinking: 'PROCESSING',
+      tooling: 'ACCESSING SYSTEMS',
+      speaking: 'RESPONDING',
+    }
 
 function Corner({ at }: { at: 'tl' | 'tr' | 'bl' | 'br' }) {
   return <div className={`corner corner-${at}`} />
@@ -190,8 +202,8 @@ export function Hud() {
       <header className="hud-top">
         {ui.chrome.brand && (
           <div className="brand">
-            <span className="brand-mark">J.A.R.V.I.S.</span>
-            <span className="brand-sub">Just A Rather Very Intelligent System</span>
+            <span className="brand-mark">{ASSISTANT_NAME}</span>
+            <span className="brand-sub">{IS_TURKISH ? 'Kişisel Asistan' : 'Personal Assistant'}</span>
           </div>
         )}
 
@@ -273,7 +285,7 @@ export function Hud() {
                 exit={{ opacity: 0 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 32 }}
               >
-                <span className="log-who">{t.role === 'user' ? 'YOU' : 'JARVIS'}</span>
+                <span className="log-who">{t.role === 'user' ? (IS_TURKISH ? 'SİZ' : 'YOU') : ASSISTANT_NAME}</span>
                 {/* Only his half decodes. What the user said was never
                     transmitted from anywhere — dressing it up as machine
                     output would be a lie about where the words came from. */}
@@ -312,7 +324,17 @@ export function Hud() {
 
       <footer className="hud-bottom">
         <span className="hint">
-          say <b>“hey jarvis”</b> · <kbd>Space</kbd> to talk · <kbd>G</kbd> hands
+          {IS_TURKISH ? (
+            <>
+              <b>“hey {ASSISTANT_NAME.toLowerCase()}”</b> deyin · konuşmak için <kbd>Space</kbd> ·{' '}
+              <kbd>G</kbd> eller
+            </>
+          ) : (
+            <>
+              say <b>“hey {ASSISTANT_NAME.toLowerCase()}”</b> · <kbd>Space</kbd> to talk ·{' '}
+              <kbd>G</kbd> hands
+            </>
+          )}
           {voice && (
             <>
               {' · '}
