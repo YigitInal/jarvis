@@ -65,7 +65,7 @@ const ECHO_TAIL_MS = 1800
  * indistinguishable. This tells them apart at a glance.
  */
 export const diag = {
-  engine: 'system' as 'system' | 'kokoro' | 'elevenlabs',
+  engine: 'system' as 'system' | 'kokoro' | 'elevenlabs' | 'edge',
   /** Utterances handed to an engine — the OS voice or an audio element. */
   spoken: 0,
   /**
@@ -270,12 +270,24 @@ function pickVoice(): SpeechSynthesisVoice | null {
  *  always naming a speechSynthesis voice that a cloud or neural engine has
  *  quietly replaced. */
 export function currentVoiceName(): string {
+  if (caps().ttsEngine === 'edge' && !USE_ELEVENLABS) return edgeVoiceLabel()
   if (USE_ELEVENLABS || caps().tts) return 'ElevenLabs'
   if (TTS_ENGINE === 'kokoro' && !kokoro.isUnavailable()) {
     return KOKORO_VOICE.replace(/^bm_/, '')
   }
   return pickVoice()?.name ?? (IS_ENGLISH ? 'default' : 'varsayılan')
 }
+
+/** "tr-TR-AhmetNeural" -> "Ahmet (Neural)". */
+function edgeVoiceLabel(): string {
+  const v = caps().ttsVoice ?? ''
+  const m = /^[a-z]{2,3}-[A-Z]{2}-(.+?)(Multilingual)?Neural$/.exec(v)
+  return m ? `${m[1]} (Neural)` : v || 'Edge Neural'
+}
+
+/** Which server engine fetchCloudAudio is about to use, for diagnostics. */
+const serverEngine = (): 'elevenlabs' | 'edge' =>
+  caps().ttsEngine === 'edge' && !USE_ELEVENLABS ? 'edge' : 'elevenlabs'
 
 /** Step to the next candidate — lets you audition voices on your own machine
  *  rather than trusting a ranking to be right about how they sound. */
@@ -410,7 +422,7 @@ export function createSpeaker(): Speaker {
       // for a session that had spoken every one of its sentences through
       // ElevenLabs, which makes the one field naming the engine useless
       // exactly when you are trying to work out which engine is at fault.
-      diag.engine = 'elevenlabs'
+      diag.engine = serverEngine()
       return fetchCloudAudio(text).catch(() => null)
     }
     if (TTS_ENGINE === 'kokoro' && !kokoro.isUnavailable()) {
@@ -472,7 +484,7 @@ export function createSpeaker(): Speaker {
       if (!nativeBroken) {
         nativeBroken = true
         diag.nativeBroken = true
-        diag.engine = 'elevenlabs'
+        diag.engine = serverEngine()
         console.warn('[jarvis] system voice is not producing sound — using the bridge speech proxy from here on')
       }
       const rescue = await fetchCloudAudio(item.text).catch(() => null)
@@ -507,11 +519,15 @@ export function createSpeaker(): Speaker {
       // Deliberate, and deliberately invariant — the character's pace does not
       // change with stakes, and that steadiness is most of the effect. This
       // lands around 130 wpm, below the median for film dialogue.
-      u.rate = 0.92
+      //
+      // Only for English. The Turkish voices are neural ones, and slowing or
+      // pitching a neural voice away from its trained defaults is what makes
+      // it sound robotic, so they speak at their own pace and pitch.
+      u.rate = IS_ENGLISH ? 0.92 : 1
       // Mid-baritone, and *not* pushed lower for gravitas. The voice is
       // clarity-weighted rather than chest-weighted; dropping it further reads
       // as a film-trailer voiceover, which is the wrong character entirely.
-      u.pitch = 0.95
+      u.pitch = IS_ENGLISH ? 0.95 : 1
 
       // speechSynthesis exposes no amplitude, so drive the reactor from a
       // synthetic envelope. It only has to look like speech, not match it.
@@ -617,7 +633,12 @@ export function createSpeaker(): Speaker {
       // see the onplaying handler below.
       diag.spoken++
       diag.lastText = text.slice(0, 60)
-      diag.voice = diag.engine === 'kokoro' ? KOKORO_VOICE : 'ElevenLabs'
+      diag.voice =
+        diag.engine === 'kokoro'
+          ? KOKORO_VOICE
+          : diag.engine === 'edge'
+            ? edgeVoiceLabel()
+            : 'ElevenLabs'
 
       let read: (() => number) | null = null
       const ctx = outputContext()

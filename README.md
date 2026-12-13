@@ -133,15 +133,17 @@ The loop is designed so that nothing silently dies and barge-in feels natural.
   - **ElevenLabs key present** → ElevenLabs Scribe, via the bridge `/stt` endpoint.
   - **Nothing configured** → the browser's own `SpeechRecognition` (Chrome/Edge),
     guarded by a heartbeat so it recovers when Chrome throttles it.
-- **Speaking** uses the **ElevenLabs voice when a key is present**, and the
-  browser's `speechSynthesis` otherwise. If a cloud call fails it falls back to
-  the browser voice, and if the OS voice itself is broken it latches over to the
-  cloud voice.
+- **Speaking** uses the **ElevenLabs voice when a key is present**, and
+  otherwise a **free Microsoft neural voice** (the one Edge's Read Aloud uses:
+  `tr-TR-AhmetNeural` for Turkish), fetched by the bridge with no key. If that
+  call fails it falls back to the browser's `speechSynthesis`, and if the OS
+  voice itself is broken it latches over to the server voice. `JARVIS_TTS`
+  picks the engine by hand.
 
 So it works with no keys and auto-upgrades when a key appears — there is no flag
 to set. Capability detection lives in `src/lib/capabilities.ts`, which probes the
-bridge's `GET /health` (returning `{ ok, tts, stt }`, both tracking the
-ElevenLabs key) once at boot and picks the engines.
+bridge's `GET /health` (returning `{ ok, tts, ttsEngine, stt }`; `stt` tracks
+the ElevenLabs key) once at boot and picks the engines.
 
 ---
 
@@ -255,6 +257,9 @@ Everything is optional in bridge mode. Frontend settings live in `.env.local`
 | `JARVIS_CHROME_PIPE` | none | WSL only: the Windows pipe name the browser relay connects to |
 | `JARVIS_DEBUG` | off | `1` logs every agent message to the bridge terminal, answer text and tool calls included |
 | `JARVIS_VOICE_ID` | none | ElevenLabs voice id |
+| `JARVIS_TTS` | `auto` | Voice engine: `auto` (ElevenLabs with a key, otherwise the free Edge neural voice), `edge`, `elevenlabs`, or `system` (browser voice only) |
+| `JARVIS_EDGE_VOICE` | by language | Edge neural voice, e.g. `tr-TR-AhmetNeural` (male) or `tr-TR-EmelNeural` (female); default per `JARVIS_LANG` |
+| `JARVIS_EDGE_RATE` | `+0%` | Edge voice speed, e.g. `+10%` or `-5%` |
 | `ELEVENLABS_API_KEY` | none | Optional; enables the ElevenLabs voice + Scribe |
 
 ### Frontend (`.env.local`)
