@@ -4,12 +4,13 @@ import { getMic } from './audio'
 import { FRAME, OpenWakeWord, SAMPLE_RATE, type OrtLike, type OrtSession } from './oww'
 
 /**
- * Offline wake word: "Hey Jarvis", heard on this machine.
+ * Offline wake word, heard on this machine.
  *
  * The transcript check in voice.ts works, but it only works by streaming every
  * word said in the room to a speech service and reading the text back for his
- * name. This runs openWakeWord's pretrained "hey jarvis" model in the page
- * instead (onnxruntime-web, WebAssembly, three models totalling ~3.7MB served
+ * name. This runs an openWakeWord model (a trained "hey arem", or the bundled
+ * pretrained "hey jarvis") in the page instead — onnxruntime-web,
+ * WebAssembly, three models of ~1MB each served
  * from public/models/openwakeword), so finding his name needs no network, no
  * key and no account.
  *
@@ -88,7 +89,7 @@ async function loadModels(model: string) {
 }
 
 /**
- * Start listening for "Hey Jarvis". Resolves once it is live, or with null if
+ * Start listening for the wake phrase. Resolves once it is live, or with null if
  * it cannot run here — the caller carries on with the transcript check alone.
  */
 export async function startWakeWord(opts: {

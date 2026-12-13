@@ -1,6 +1,8 @@
 # openWakeWord models
 
-Used by `src/lib/wakeword.ts` to hear "Hey Jarvis" offline, in the browser.
+Used by `src/lib/wakeword.ts` to hear the wake phrase offline, in the browser.
+Only the pretrained "hey jarvis" model ships here; for Arem, train your own
+(below).
 
 Downloaded unchanged from the
 [openWakeWord v0.5.1 release](https://github.com/dscripka/openWakeWord/releases/tag/v0.5.1).
@@ -25,6 +27,7 @@ a model with openWakeWord and drop the `.onnx` here in its place.
    If the synthetic voice mispronounces it, spell it phonetically
    (for example "hey ah rem").
 3. Download the resulting `.onnx`, copy it into this folder, and set
-   `VITE_WAKE_MODEL=<file name>.onnx` in `.env.local`.
+   `VITE_WAKE_MODEL=<file name>.onnx` in `.env.local`. That switches the
+   offline detector on; restart `npm start`.
 
 The melspectrogram and embedding models stay the same for every phrase.

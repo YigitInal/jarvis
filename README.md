@@ -49,7 +49,7 @@ npm install
 npm start          # runs the brain and the face together
 ```
 
-Then open the URL it prints (http://localhost:5173) in **Chrome**, click **INITIALISE**, and say **“Hey Jarvis”**.
+Then open the URL it prints (http://localhost:5173) in **Chrome**, click **INITIALISE**, and say **“Arem”**.
 
 Prefer two terminals? Run them separately instead:
 
@@ -75,7 +75,7 @@ Then open the app in a **real Chrome or Edge window**:
 open http://localhost:5173
 ```
 
-Click **INITIALISE**, allow the microphone when asked, and say **"Hey Jarvis"**.
+Click **INITIALISE**, allow the microphone when asked, and say **"Arem"**.
 
 > It has to be a real browser window. Embedded preview panes block the
 > microphone, so JARVIS will look perfectly alive and simply never respond.
@@ -120,13 +120,14 @@ The loop is designed so that nothing silently dies and barge-in feels natural.
   (`src/lib/vad.ts`) decides when you are speaking. It is instant, cannot quietly
   fail, and is what makes **barge-in** work — speak while JARVIS is talking and he
   stops.
-- **The wake word is offline.** "Hey Jarvis" is spotted in the page by
-  openWakeWord's pretrained model running on onnxruntime-web
-  (`src/lib/wakeword.ts`, models in `public/models/openwakeword/`) — no key, no
-  account, no audio sent anywhere to find his name. The transcript check for
-  "Jarvis" keeps running beside it as a fallback, so plain "Jarvis" or a
-  browser that cannot load the model still wakes him. Set
-  `VITE_WAKE_ENGINE=speech` to turn the offline detector off.
+- **The wake word can run offline.** `src/lib/wakeword.ts` runs an
+  openWakeWord model in the page on onnxruntime-web — no key, no account, no
+  audio sent anywhere to find his name. Train a "hey arem" model (steps in
+  `public/models/openwakeword/README.md`) and set `VITE_WAKE_MODEL` to switch it
+  on. Until then "Arem" is heard by speech recognition, which also keeps
+  running beside the offline detector as a fallback. Only the pretrained
+  "hey jarvis" model ships with the repo (`VITE_WAKE_ENGINE=openwakeword` to
+  use it).
 - **Transcription has two tiers, chosen automatically at boot.** The browser asks
   the bridge `/health` and picks the best available:
   - **ElevenLabs key present** → ElevenLabs Scribe, via the bridge `/stt` endpoint.
@@ -206,7 +207,7 @@ chose.
 
 | Key / phrase | Does |
 |---|---|
-| **"Hey Jarvis"** | Wake him |
+| **"Arem"** / **"Hey Arem"** | Wake him |
 | **Space** | Talk without the wake word |
 | Just speak | Interrupt him mid-sentence (barge-in) |
 | **V** | Cycle the browser voice |
@@ -239,6 +240,7 @@ Everything is optional in bridge mode. Frontend settings live in `.env.local`
 | `JARVIS_BRIDGE_HOST` | `127.0.0.1` | Interface to listen on. Any other address puts the agent on your network |
 | `JARVIS_ALLOWED_HOSTS` | none | Extra hostnames the bridge answers to; a request for any other name gets a 403 |
 | `JARVIS_MODEL` | `claude-opus-5` | Model to run |
+| `JARVIS_LANG` | `tr` | Language he speaks: `tr` (Turkish persona), `en` (original English persona), or another ISO-639-1 code. Also sent to ElevenLabs; `auto` lets it detect |
 | `JARVIS_EFFORT` | `medium` | Reasoning effort |
 | `JARVIS_ALLOW_WRITES` | off | `1` allows effectful tools (see below) |
 | `JARVIS_MCP_SERVERS` | all configured | Comma-separated `~/.claude.json` servers to pass on; empty passes none |
@@ -261,12 +263,13 @@ Everything is optional in bridge mode. Frontend settings live in `.env.local`
 |---|---|
 | `VITE_BACKEND` | `bridge` (default) or `direct` |
 | `VITE_BRIDGE_URL` | Where to reach the bridge |
-| `VITE_TTS_ENGINE` | `system` or `kokoro` |
+| `VITE_JARVIS_LANG` | Language to listen and speak in, default `tr-TR`; `en-GB` for English. Keep it in step with `JARVIS_LANG` |
+| `VITE_TTS_ENGINE` | `system` or `kokoro` (Kokoro is English-only and is skipped for other languages) |
 | `VITE_KOKORO_VOICE` | Voice for the Kokoro engine |
 | `VITE_USE_ELEVENLABS` | Force the ElevenLabs voice on |
 | `VITE_ANTHROPIC_API_KEY` | Direct mode only |
-| `VITE_WAKE_ENGINE` | `openwakeword` (default, offline) or `speech` |
-| `VITE_WAKE_MODEL` | Wake-word `.onnx` in `public/models/openwakeword/` (default `hey_jarvis_v0.1.onnx`) |
+| `VITE_WAKE_ENGINE` | `openwakeword` (offline) or `speech`; default `openwakeword` when `VITE_WAKE_MODEL` is set |
+| `VITE_WAKE_MODEL` | Wake-word `.onnx` in `public/models/openwakeword/`, e.g. your trained `hey_arem.onnx` |
 | `VITE_WAKE_THRESHOLD` | Offline wake sensitivity, 0–1 (default 0.5; raise it for fewer false wakes) |
 
 ### Adding an ElevenLabs key

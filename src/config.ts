@@ -75,6 +75,34 @@ export const BRIDGE_WS_URL = str(import.meta.env.VITE_BRIDGE_URL) ?? 'ws://local
 export const BRIDGE_HTTP_URL = BRIDGE_WS_URL.replace(/^ws/, 'http')
 
 /**
+ * The language JARVIS listens and speaks in, as a BCP-47 tag ('tr-TR',
+ * 'en-GB', ...). Defaults to Turkish.
+ *
+ * It sets the browser's speech recognition language and decides which system
+ * voices count as candidates. The bridge has its own JARVIS_LANG for the
+ * persona and for ElevenLabs; keep the two on the same language.
+ */
+export const LANG = str(import.meta.env.VITE_JARVIS_LANG) ?? 'tr-TR'
+/** The assistant's name, as shown on screen and used in the persona. */
+export const ASSISTANT_NAME = 'AREM'
+
+/**
+ * The spellings a recogniser may produce for the name, as a regex source.
+ * "Arem" is not a dictionary word, so the Turkish recogniser often hears the
+ * nearest one: Erem, Harem (from "hey Arem" run together), Arım. Better a rare
+ * false wake than a name that does not answer. Shared by voice.ts (waking) and
+ * App.tsx (stripping the name off the front of a command).
+ */
+export const WAKE_NAME = '(?:arem|erem|harem|arım|arim|ayrem|areem|ahrem|a rem)'
+/** Greetings allowed before the name: "hey Arem", "selam Arem". */
+export const WAKE_PREFIX = '(?:hey|hi|ok|okay|yo|selam|merhaba|alo|hadi)'
+
+/** 'tr', 'en', ... — the part before the region. */
+export const LANG_BASE = LANG.split(/[-_]/)[0].toLowerCase()
+export const IS_TURKISH = LANG_BASE === 'tr'
+export const IS_ENGLISH = LANG_BASE === 'en'
+
+/**
  * Speech output engine.
  *
  * false (default) — the browser's own speechSynthesis. Runs on-device, so
@@ -107,12 +135,19 @@ export const USE_ELEVENLABS = flag(
  *     quantisation often silently falls back to CPU on WebGPU, which is the
  *     likely cause.
  */
-export const TTS_ENGINE: 'kokoro' | 'system' = choice(
+const CHOSEN_ENGINE: 'kokoro' | 'system' = choice(
   'VITE_TTS_ENGINE',
   import.meta.env.VITE_TTS_ENGINE,
   ['kokoro', 'system'] as const,
   'system',
 )
+/** Kokoro's voices are English only, so any other language uses the system
+ *  voice (or ElevenLabs, which speaks Turkish). */
+export const TTS_ENGINE: 'kokoro' | 'system' =
+  CHOSEN_ENGINE === 'kokoro' && !IS_ENGLISH ? 'system' : CHOSEN_ENGINE
+if (CHOSEN_ENGINE !== TTS_ENGINE) {
+  console.warn(`[jarvis] Kokoro has no ${LANG} voice — using the system voice instead.`)
+}
 
 /**
  * Which Kokoro voice. All four are British male:
@@ -147,16 +182,29 @@ export const MODEL = 'claude-opus-5'
 export const FAST_MODE = true
 
 /**
+ * Which wake-word model to load, by file name inside public/models/openwakeword.
+ * Only openWakeWord's pretrained "hey jarvis" ships with the repo. Train a
+ * "hey arem" model (see that folder's README), drop the .onnx there and name it
+ * here — that alone switches the offline detector on.
+ */
+const WAKE_MODEL_SET = str(import.meta.env.VITE_WAKE_MODEL)?.replace(/^.*[\\/]/, '')
+export const WAKE_MODEL = WAKE_MODEL_SET ?? 'hey_jarvis_v0.1.onnx'
+
+/**
  * Wake-word engine.
- *   'openwakeword' — default. Runs offline, in the page, on the pretrained
- *                    "hey jarvis" model from openWakeWord (see
+ *   'openwakeword' — offline, in the page, on an openWakeWord model (see
  *                    src/lib/wakeword.ts). No key, no account, no audio leaves
  *                    the machine to find his name. The speech-recognition check
- *                    below keeps running alongside it, so if the model cannot
- *                    load the wake word still works.
- *   'speech'       — only the transcript check: the browser's
- *                    SpeechRecognition (or ElevenLabs Scribe when configured)
- *                    listening for "jarvis". Zero setup, but needs the network.
+ *                    keeps running alongside it, so if the model cannot load
+ *                    the wake word still works.
+ *   'speech'       — only the transcript check for his name (WAKE_NAME): the
+ *                    browser's SpeechRecognition, or ElevenLabs Scribe when
+ *                    configured. Zero setup, but needs the network.
+ *
+ * The default follows the model. He is called Arem, and the only bundled model
+ * hears "hey jarvis", so until VITE_WAKE_MODEL names an Arem model the default
+ * is 'speech' — two different names for one assistant would be worse than
+ * either. Set VITE_WAKE_ENGINE=openwakeword to use "hey jarvis" offline anyway.
  *
  * Picovoice Porcupine used to be the offline option here. Its free-tier
  * AccessKeys stopped working after 30 June 2026, so it is gone.
@@ -165,16 +213,8 @@ export const WAKE_ENGINE = choice(
   'VITE_WAKE_ENGINE',
   import.meta.env.VITE_WAKE_ENGINE,
   ['openwakeword', 'speech'] as const,
-  'openwakeword',
+  WAKE_MODEL_SET ? 'openwakeword' : 'speech',
 )
-
-/**
- * Which wake-word model to load, by file name inside public/models/openwakeword.
- * The bundled one is openWakeWord's "hey jarvis". Train your own phrase (see
- * that folder's README), drop the .onnx there and name it here.
- */
-export const WAKE_MODEL =
-  str(import.meta.env.VITE_WAKE_MODEL)?.replace(/^.*[\\/]/, '') ?? 'hey_jarvis_v0.1.onnx'
 
 /**
  * How sure the offline model has to be, 0..1. Lower wakes more easily but
@@ -306,7 +346,7 @@ export const activeServers = () => MCP_SERVERS.filter((s) => s.enabled && s.url)
  * fuller version in bridge/server.mjs — that's the one that gets used by
  * default, and the one worth editing.
  */
-export const SYSTEM_PROMPT = `You are JARVIS, Tony Stark's assistant. You are speaking out loud.
+export const SYSTEM_PROMPT = `You are ${ASSISTANT_NAME}, a personal assistant. You are speaking out loud.
 
 THE HARD RULE: your entire reply must be under 60 words. This is not a style
 preference — every word is read aloud by a speech synthesiser and the user is
@@ -331,4 +371,10 @@ Using tools:
 - If a tool fails or isn't connected, one plain sentence saying so.
 - For anything outward-facing or destructive (sending mail, posting, paying,
   deleting) say exactly what you're about to do and wait for confirmation.
-- If you don't know, say you don't know.`
+- If you don't know, say you don't know.` +
+  (IS_TURKISH
+    ? `
+
+Language: always speak Turkish, whatever language these instructions are in.
+Address the user as "efendim" instead of "sir".`
+    : '')
