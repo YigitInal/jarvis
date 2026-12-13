@@ -83,6 +83,20 @@ export const BRIDGE_HTTP_URL = BRIDGE_WS_URL.replace(/^ws/, 'http')
  * persona and for ElevenLabs; keep the two on the same language.
  */
 export const LANG = str(import.meta.env.VITE_JARVIS_LANG) ?? 'tr-TR'
+/** The assistant's name, as shown on screen and used in the persona. */
+export const ASSISTANT_NAME = 'AREM'
+
+/**
+ * The spellings a recogniser may produce for the name, as a regex source.
+ * "Arem" is not a dictionary word, so the Turkish recogniser often hears the
+ * nearest one: Erem, Harem (from "hey Arem" run together), Arım. Better a rare
+ * false wake than a name that does not answer. Shared by voice.ts (waking) and
+ * App.tsx (stripping the name off the front of a command).
+ */
+export const WAKE_NAME = '(?:arem|erem|harem|arım|arim|ayrem|areem|ahrem|a rem)'
+/** Greetings allowed before the name: "hey Arem", "selam Arem". */
+export const WAKE_PREFIX = '(?:hey|hi|ok|okay|yo|selam|merhaba|alo|hadi)'
+
 /** 'tr', 'en', ... — the part before the region. */
 export const LANG_BASE = LANG.split(/[-_]/)[0].toLowerCase()
 export const IS_TURKISH = LANG_BASE === 'tr'
@@ -297,7 +311,7 @@ export const activeServers = () => MCP_SERVERS.filter((s) => s.enabled && s.url)
  * fuller version in bridge/server.mjs — that's the one that gets used by
  * default, and the one worth editing.
  */
-export const SYSTEM_PROMPT = `You are JARVIS, Tony Stark's assistant. You are speaking out loud.
+export const SYSTEM_PROMPT = `You are ${ASSISTANT_NAME}, a personal assistant. You are speaking out loud.
 
 THE HARD RULE: your entire reply must be under 60 words. This is not a style
 preference — every word is read aloud by a speech synthesiser and the user is

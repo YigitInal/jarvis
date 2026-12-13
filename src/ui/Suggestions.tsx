@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../store'
+import { ASSISTANT_NAME, IS_TURKISH } from '../config'
 
 /**
  * Rotating example commands, shown only while idle.
@@ -11,7 +12,7 @@ import { useStore } from '../store'
  *
  * Each line is phrased the way you'd actually say it, not as a feature name.
  */
-const EXAMPLES = [
+const EXAMPLES_EN = [
   'what happened in AI this week',
   'generate an image of the Mark Seven suit',
   'take a screenshot of my phone',
@@ -23,6 +24,20 @@ const EXAMPLES = [
   'find me a loading animation',
   "what's the weather looking like",
 ]
+
+const EXAMPLES_TR = [
+  'bu hafta yapay zekâda neler oldu',
+  'bana bir uzay gemisi görseli üret',
+  'telefonumun ekran görüntüsünü al',
+  'yarın takvimimde ne var',
+  'yakınımdaki en iyi kahveciyi bul',
+  "Hacker News'teki ilk haberi oku",
+  'GitHub bildirimlerimi aç',
+  'gelen kutumu özetle',
+  'hava nasıl görünüyor',
+]
+
+const EXAMPLES = IS_TURKISH ? EXAMPLES_TR : EXAMPLES_EN
 
 const ROTATE_MS = 4200
 
@@ -42,7 +57,7 @@ export function Suggestions() {
 
   return (
     <div className="suggest">
-      <span className="suggest-lead">try</span>
+      <span className="suggest-lead">{IS_TURKISH ? 'deneyin' : 'try'}</span>
       <AnimatePresence mode="wait">
         <motion.span
           key={i}
@@ -52,7 +67,7 @@ export function Suggestions() {
           exit={{ opacity: 0, y: -6 }}
           transition={{ duration: 0.35 }}
         >
-          “hey jarvis, {EXAMPLES[i]}”
+          “hey {ASSISTANT_NAME.toLowerCase()}, {EXAMPLES[i]}”
         </motion.span>
       </AnimatePresence>
     </div>
