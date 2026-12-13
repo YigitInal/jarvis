@@ -15,7 +15,10 @@ bilgisayarında çalışır; internet yalnızca ilk kurulumda model indirmek iç
 sürebilir. Sonunda "Ekran karti: NVIDIA GeForce RTX 4050 ..." yazmalı.
 "BULUNAMADI" yazarsa NVIDIA sürücünü güncelle.
 
-## 2. Ses kaydı
+## 2. Ses kaydı (isteğe bağlı)
+
+Kayıt koymazsan Chatterbox'ın kendi hazır sesi kullanılır. Başka bir ses
+istiyorsan:
 
 - 10-20 saniye, tek kişi, arka plan gürültüsü ve müzik olmadan, normal hızda Türkçe konuşma.
 - Windows'ta **Ses Kaydedici** uygulamasıyla kaydedebilirsin. Ayarlar'dan kayıt biçimini **WAV** yap.
@@ -28,7 +31,14 @@ sürebilir. Sonunda "Ekran karti: NVIDIA GeForce RTX 4050 ..." yazmalı.
    "hazır: http://127.0.0.1:8790" yazınca hazırdır. Bu pencereyi açık bırak.
 2. Ayrı bir pencerede AREM'i her zamanki gibi başlat: `npm start`.
 
-AREM ses sunucusunu kendisi bulur; ayar değiştirmen gerekmez. Ses sunucusu
+AREM ses sunucusunu kendisi bulmaya çalışır. Bulamazsa, jarvis klasöründe
+`.env.local` adlı bir dosya oluştur (yoksa) ve içine şu satırı yaz:
+
+```
+JARVIS_TTS=chatterbox
+```
+
+Bu ayar kalıcıdır, her seferinde yazman gerekmez. Ses sunucusu
 kapalıysa ya da hata verirse AREM otomatik olarak ücretsiz Edge sesine (Ahmet) döner.
 
 ## Ayarlar

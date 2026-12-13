@@ -15,6 +15,7 @@
  *   node bridge/server.mjs
  */
 
+import './env.mjs'
 import { WebSocketServer } from 'ws'
 import { query } from '@anthropic-ai/claude-agent-sdk'
 import { displayServer } from './panels.mjs'
