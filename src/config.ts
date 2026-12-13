@@ -133,7 +133,6 @@ export const env = {
   elevenKey: str(import.meta.env.VITE_ELEVENLABS_API_KEY) ?? '',
   elevenVoiceId:
     str(import.meta.env.VITE_ELEVENLABS_VOICE_ID) ?? 'JBFqnCBsd6RMkjVDRZzb',
-  porcupineKey: str(import.meta.env.VITE_PICOVOICE_ACCESS_KEY) ?? '',
 }
 
 /** `claude-opus-5` is the strongest model; `claude-sonnet-5` trades a little
@@ -149,15 +148,38 @@ export const FAST_MODE = true
 
 /**
  * Wake-word engine.
- *   'speech'    — zero setup, uses the browser's SpeechRecognition to listen for
- *                 "hey jarvis". Chrome/Edge only, audio goes to Google.
- *   'porcupine' — recommended. Runs offline in WASM, "Jarvis" is a built-in
- *                 keyword, far fewer false triggers. Needs a free AccessKey
- *                 from console.picovoice.ai.
+ *   'openwakeword' — default. Runs offline, in the page, on the pretrained
+ *                    "hey jarvis" model from openWakeWord (see
+ *                    src/lib/wakeword.ts). No key, no account, no audio leaves
+ *                    the machine to find his name. The speech-recognition check
+ *                    below keeps running alongside it, so if the model cannot
+ *                    load the wake word still works.
+ *   'speech'       — only the transcript check: the browser's
+ *                    SpeechRecognition (or ElevenLabs Scribe when configured)
+ *                    listening for "jarvis". Zero setup, but needs the network.
+ *
+ * Picovoice Porcupine used to be the offline option here. Its free-tier
+ * AccessKeys stopped working after 30 June 2026, so it is gone.
  */
-export const WAKE_ENGINE: 'speech' | 'porcupine' = env.porcupineKey
-  ? 'porcupine'
-  : 'speech'
+export const WAKE_ENGINE = choice(
+  'VITE_WAKE_ENGINE',
+  import.meta.env.VITE_WAKE_ENGINE,
+  ['openwakeword', 'speech'] as const,
+  'openwakeword',
+)
+
+/**
+ * How sure the offline model has to be, 0..1. Lower wakes more easily but
+ * falsely more often; raise it if he wakes up to the television.
+ */
+export const WAKE_THRESHOLD = (() => {
+  const raw = str(import.meta.env.VITE_WAKE_THRESHOLD)
+  if (raw === undefined) return 0.5
+  const n = Number(raw)
+  if (Number.isFinite(n) && n > 0 && n < 1) return n
+  console.warn(`[jarvis] VITE_WAKE_THRESHOLD="${raw}" is not between 0 and 1 — using 0.5.`)
+  return 0.5
+})()
 
 // ---------------------------------------------------------------------------
 // MCP servers

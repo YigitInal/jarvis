@@ -32,6 +32,16 @@ type VoiceDiag = {
   idleMs: number
 }
 
+type WakeDiag = {
+  state: string
+  error: string
+  score: number
+  peak: number
+  detections: number
+  dropped: number
+  ms: number
+}
+
 type TtsDiag = {
   engine: string
   spoken: number
@@ -84,6 +94,7 @@ export function Diagnostics() {
   const w = window as unknown as Record<string, unknown>
   const v = (w.__voice ?? {}) as Partial<VoiceDiag>
   const t = (w.__tts ?? {}) as Partial<TtsDiag>
+  const ww = (w.__wake ?? {}) as Partial<WakeDiag>
 
   // The two verdicts worth stating outright, rather than making you infer them
   // from the numbers underneath.
@@ -118,6 +129,13 @@ export function Diagnostics() {
       <Row k="last heard" v={v.heard ? `"${v.heard}" ${ago(v.heardAt ?? 0)}` : '— nothing yet'} bad={!v.heard} />
       <Row k="last drop" v={v.dropped || '—'} bad={Boolean(v.dropped)} />
       <Row k="error" v={v.lastError || '—'} bad={Boolean(v.lastError)} />
+
+      <div className="diag-sec">OFFLINE WAKE WORD · "hey jarvis"</div>
+      <Row k="engine" v={ww.state ?? 'off'} bad={ww.state === 'failed'} />
+      <Row k="score" v={`${(ww.score ?? 0).toFixed(2)} (peak ${(ww.peak ?? 0).toFixed(2)})`} />
+      <Row k="detections" v={String(ww.detections ?? 0)} />
+      <Row k="frame time" v={`${ww.ms ?? 0}ms`} bad={(ww.ms ?? 0) > 80} />
+      <Row k="error" v={ww.error || '—'} bad={Boolean(ww.error)} />
 
       <div className="diag-sec">SPEAKING · press T to test</div>
       <Row k="engine" v={String(t.engine ?? 'system')} />
