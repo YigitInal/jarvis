@@ -11,7 +11,7 @@ import { FRAME, OpenWakeWord, SAMPLE_RATE, type OrtLike, type OrtSession } from 
  * name. This runs an openWakeWord model (a trained "hey arem", or the bundled
  * pretrained "hey jarvis") in the page instead — onnxruntime-web,
  * WebAssembly, three models of ~1MB each served
- * from public/models/openwakeword), so finding his name needs no network, no
+ * from public/models/openwakeword — so finding his name needs no network, no
  * key and no account.
  *
  * It sits beside the voice loop rather than inside it. The loop keeps its own
