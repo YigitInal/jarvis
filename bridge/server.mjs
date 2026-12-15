@@ -27,7 +27,7 @@ import { mkdirSync, readFileSync, realpathSync } from 'node:fs'
 import { readFile, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, join, relative, resolve as resolvePath } from 'node:path'
 import { openRemote, proxyError, vetTarget, PROXY_UA } from './net.mjs'
-import { edgeRate, edgeVoiceFor, synthesiseEdge } from './edgetts.mjs'
+import { edgeRate, edgeVoiceFor, synthesiseEdge, warmEdge } from './edgetts.mjs'
 import { probeUrl, renderPage } from './page.mjs'
 import {
   builtinTools,
@@ -196,7 +196,7 @@ const MODEL = process.env.JARVIS_MODEL ?? 'claude-opus-5'
  * matters more than pace; drop back to 'low' when filming and every second of
  * dead air shows.
  */
-const EFFORT = process.env.JARVIS_EFFORT ?? 'high'
+const EFFORT = process.env.JARVIS_EFFORT ?? 'medium'
 
 /**
  * Every MCP server Claude Code has configured, read out of its own config.
@@ -654,6 +654,8 @@ const EDGE_RATE = edgeRate()
  * voice, and the answer would stutter.
  */
 let edgeDownUntil = 0
+// Open the Edge connection now, so the first answer does not wait for it.
+if (TTS_MODE !== 'system' && TTS_MODE !== 'elevenlabs') void warmEdge(EDGE_VOICE)
 
 /** Same idea for the local voice server: if it is not running, use the Edge
  *  voice for half a minute before asking it again. */
