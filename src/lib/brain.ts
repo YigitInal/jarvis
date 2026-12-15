@@ -69,6 +69,11 @@ export function watchUi(fn: (op: string, args: any) => void): void {
   if (usingBridge) bridge.watchUi(fn)
 }
 
+/** Reminders set with AREM's set_reminder tool, pushed when they come due. */
+export function watchReminders(fn: (text: string) => void): void {
+  if (usingBridge) bridge.watchReminders(fn)
+}
+
 /**
  * The one thing the bridge asks US for.
  *

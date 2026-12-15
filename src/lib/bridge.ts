@@ -100,6 +100,13 @@ export function watchUi(fn: (op: string, args: any) => void) {
   onUi = fn
 }
 
+/** A reminder the person set earlier has come due. The bridge keeps the clock;
+ *  the page only has to say it. */
+let onReminder: ((text: string) => void) | null = null
+export function watchReminders(fn: (text: string) => void) {
+  onReminder = fn
+}
+
 /**
  * Connection state, for the UI.
  *
@@ -203,6 +210,8 @@ function dispatch(ws: WebSocket) {
           .then(reply)
           .catch((err) => reply({ error: String(err?.message ?? err) }))
       }
+    } else if (msg.type === 'reminder' && typeof msg.text === 'string') {
+      onReminder?.(msg.text)
     } else if (msg.type === 'ui' && msg.op) {
       // A `ui` frame with no args is normal — reset and clear take none — so an
       // absent args object is an empty one, not a reason to drop the command.

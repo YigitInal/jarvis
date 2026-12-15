@@ -153,6 +153,12 @@ export function decideTool(name, allowWrites = false) {
     // indicator the user can see for as long as it is live.
     if (server === 'jarvis_eyes') return true
 
+    // The computer actions. Not withheld behind allowWrites because they gate
+    // themselves more tightly than allowWrites does: every one of them waits
+    // for the person's own spoken yes, checked in pc.mjs against what they
+    // actually said, and there is nothing destructive among them.
+    if (server === 'jarvis_pc') return true
+
     const tool = mcpToolOf(name)
     if (EFFECTFUL_VERB.test(tool) && !VETO_EXEMPT.has(`${server}__${tool}`)) {
       return allowWrites
