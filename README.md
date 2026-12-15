@@ -302,6 +302,8 @@ AREM can do a few things on your own computer, and asks before each one:
 | "İkincisini aç" / "klasöründe göster" | Opens a file from that list with its usual app, or shows it in its folder. |
 | "Yirmi dakika sonra annemi aramamı hatırlat", "yarın 9'da toplantı" | Sets a reminder. When it is due, AREM says it out loud and leaves a card on screen. |
 | "Hatırlatıcılarım neler?" / "onu sil" | Lists or deletes waiting reminders. |
+| "Ekranda ne var?" | Takes a screenshot of your main screen and looks at it. |
+| "Not Defteri'ne 'yarın ara' yaz ve kaydet" | Looks at the screen, plans the clicks, typing and key presses, shows them as a numbered list, and does them after your yes. Then it looks again to check. |
 
 Every action is two steps. AREM first asks, for example *"Not Defteri'ni açayım
 mı?"*, and an amber card shows what is waiting. It happens only when your next
@@ -309,6 +311,11 @@ reply is a yes ("evet", "tamam", "aç"). The bridge checks your actual words, no
 the model's claim that you agreed, so a web page or a file AREM has read cannot
 say yes for you. A no, or no answer within two minutes, drops it. Finding files
 and listing reminders change nothing, so they don't ask.
+
+Mouse and keyboard control is Windows only and uses the main screen. Each plan
+is at most 20 steps and is shown step by step on the card before you say yes,
+including the exact text it will type. Key combinations that open a way to run
+anything (`Win+R`, `Win+X`, `Ctrl+Shift+Esc`) are refused.
 
 Some things stay off: programs and scripts (`.exe`, `.bat`, `.ps1`, shortcuts…)
 are never opened from search results, only shown in their folder, and there is

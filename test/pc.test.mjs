@@ -172,3 +172,57 @@ test('the computer tools are allowed without --writes; they gate themselves', ()
   assert.equal(decideTool('mcp__jarvis_pc__confirm'), true)
   assert.equal(checkToolUse('mcp__jarvis_pc__confirm', {}, { allowWrites: false, cwd: tmpdir(), roots: [tmpdir()] }).allow, true)
 })
+
+test('keys and screen plans are checked and scaled', async () => {
+  const { compileSteps, describeSteps, parseKeys } = await import('../bridge/desktop.mjs')
+  assert.deepEqual(parseKeys('ctrl+s'), [{ vk: 0x11, ext: false }, { vk: 0x53, ext: false }])
+  assert.equal(parseKeys('alt+f4')[1].vk, 0x73)
+  assert.equal(typeof parseKeys('win+r'), 'string', 'the Run box stays shut')
+  assert.equal(typeof parseKeys('Windows + R'), 'string')
+  assert.equal(typeof parseKeys('hyper+q'), 'string')
+
+  const shot = { width: 1366, height: 768, scale: 2 }
+  const ok = compileSteps(
+    [
+      { action: 'click', x: 100, y: 50, target: 'Kaydet' },
+      { action: 'type', text: 'Merhaba dünya' },
+      { action: 'key', keys: 'enter' },
+    ],
+    shot,
+  )
+  assert.deepEqual(ok.steps[0], { t: 'click', x: 200, y: 100, button: 'left', double: false })
+  assert.equal(ok.steps[1].text, 'Merhaba dünya')
+  assert.ok(compileSteps([{ action: 'click', x: 5000, y: 5 }], shot).error)
+  assert.ok(compileSteps([{ action: 'click', x: 5, y: 5 }], null).error)
+  assert.ok(compileSteps([{ action: 'key', keys: 'win+r' }], shot).error)
+  assert.ok(compileSteps([{ action: 'type', text: 'x'.repeat(1001) }], shot).error)
+  assert.ok(compileSteps(Array(21).fill({ action: 'wait' }), shot).error)
+  assert.equal(describeSteps([{ action: 'click', x: 1, y: 2, target: 'Kaydet' }])[0], '“Kaydet” üzerine tıkla')
+})
+
+test('screen steps run only after a yes, then the model sees the result', async () => {
+  const gate = confirmGate()
+  const ran = []
+  const tools = Object.fromEntries(
+    pcTools({
+      gate,
+      reminders: reminderStore(join(mkdtempSync(join(tmpdir(), 'arem-scr-')), 'r.json')),
+      showBlade: () => {},
+      ops: {
+        screenshot: async () => ({ data: 'AAAA', mimeType: 'image/jpeg', width: 1000, height: 600, scale: 1.5 }),
+        runSteps: async (s) => ran.push(...s),
+      },
+    }).map((t) => [t.name, t.handler]),
+  )
+  gate.heard('kaydet düğmesine bas')
+  // Clicking blind is refused.
+  assert.equal((await tools.screen_act({ summary: 'kaydet', steps: [{ action: 'click', x: 10, y: 10 }] })).isError, true)
+  const look = await tools.screen_look({})
+  assert.equal(look.content[1].type, 'image')
+  await tools.screen_act({ summary: 'kaydet', steps: [{ action: 'click', x: 10, y: 20, target: 'Kaydet' }] })
+  assert.equal(ran.length, 0)
+  gate.heard('evet')
+  const res = await tools.confirm({})
+  assert.deepEqual(ran, [{ t: 'click', x: 15, y: 30, button: 'left', double: false }])
+  assert.equal(res.content[1].type, 'image')
+})

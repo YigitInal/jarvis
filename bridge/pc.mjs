@@ -1,5 +1,6 @@
 import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk'
 import { z } from 'zod'
+import { compileSteps, describeSteps, runSteps, screenshot } from './desktop.mjs'
 import { execFile, spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
@@ -504,6 +505,11 @@ export function pcTools({ gate, reminders, showBlade, ops = {} }) {
   const doOpen = ops.openPath ?? openPath
   const doFindApps = ops.findApps ?? findApps
   const doFindFiles = ops.findFiles ?? findFiles
+  const doShot = ops.screenshot ?? screenshot
+  const doSteps = ops.runSteps ?? runSteps
+
+  /** The last screen_look: its size and scale, so a plan's coordinates mean something. */
+  let shot = null
 
   /** Paths find_files has shown this session, by number. open_file takes only these. */
   let found = []
@@ -539,6 +545,20 @@ export function pcTools({ gate, reminders, showBlade, ops = {} }) {
     async set_reminder(a) {
       const r = await reminders.add(a.text, a.due)
       return `Hatırlatıcı kuruldu (${sayWhen(r.due)}).`
+    },
+    async screen_act(a) {
+      await doSteps(a.steps)
+      // Let the screen settle, then show the model what happened so it can
+      // tell the person — and plan the next step from a fresh picture.
+      await new Promise((r) => setTimeout(r, 700))
+      try {
+        const s = await doShot()
+        shot = { width: s.width, height: s.height, scale: s.scale, at: Date.now() }
+        return { text: 'Yapıldı. Ekranın şimdiki hali:', image: s }
+      } catch {
+        shot = null
+        return 'Yapıldı.'
+      }
     },
     async cancel_reminder(a) {
       const r = await reminders.cancel(a.id)
@@ -640,6 +660,80 @@ export function pcTools({ gate, reminders, showBlade, ops = {} }) {
       },
     ),
     tool(
+      'screen_look',
+      'Take a screenshot of the user’s main screen and see it. Use it when they ask what is on screen, ' +
+        'or before planning mouse/keyboard steps with screen_act. Changes nothing. Coordinates you use later ' +
+        'are pixels in THIS picture. Do not take one they did not ask for.',
+      {},
+      async () => {
+        try {
+          const s = await doShot()
+          shot = { width: s.width, height: s.height, scale: s.scale, at: Date.now() }
+          return {
+            content: [
+              { type: 'text', text: `Ekran görüntüsü, ${s.width}x${s.height} piksel (sol üst 0,0):` },
+              { type: 'image', data: s.data, mimeType: s.mimeType },
+            ],
+          }
+        } catch (err) {
+          return fail(`Ekran görüntüsü alınamadı: ${err?.message ?? err}`)
+        }
+      },
+    ),
+    tool(
+      'screen_act',
+      'Prepare mouse and keyboard steps on the user’s screen: click, type, press keys, scroll. ' +
+        'Take screen_look first; x/y are pixels in that screenshot. Give every pointer step a `target` ' +
+        '(what is there, e.g. "Kaydet düğmesi") so the user can check the plan. Does NOT act: the steps ' +
+        'are shown, you ask one short question, and they run only after the user says yes and you call ' +
+        'confirm. Keep plans short (one goal); look again after to plan the next part.',
+      {
+        summary: z.string().describe('One short Turkish phrase for the whole plan: "Not Defteri’ne mesajı yazıp kaydetmek".'),
+        steps: z
+          .array(
+            z.object({
+              action: z.enum(['click', 'double_click', 'right_click', 'move', 'scroll', 'type', 'key', 'wait']),
+              x: z.number().optional(),
+              y: z.number().optional(),
+              target: z.string().optional().describe('What is at x,y, in words.'),
+              text: z.string().optional().describe('For type: the exact text.'),
+              keys: z.string().optional().describe('For key: e.g. "enter", "ctrl+s", "alt+tab".'),
+              amount: z.number().optional().describe('For scroll: notches, negative = down.'),
+              ms: z.number().optional(),
+            }),
+          )
+          .describe('In order.'),
+      },
+      async ({ summary, steps }) => {
+        const pointing = steps.some((s) => ['click', 'double_click', 'right_click', 'move', 'scroll'].includes(s?.action))
+        if (pointing && (!shot || Date.now() - shot.at > 3 * 60_000)) {
+          return fail('Önce screen_look ile ekrana bak; koordinatlar son ekran görüntüsüne göre olmalı.')
+        }
+        const compiled = compileSteps(steps, shot)
+        if (compiled.error) return fail(compiled.error)
+        const lines = describeSteps(steps)
+        const what = String(summary ?? '').trim().slice(0, 120) || 'ekranda işlem'
+        gate.prepare({ kind: 'screen_act', steps: compiled.steps, summary: what })
+        showBlade({
+          id: `pc-${Date.now().toString(36)}`,
+          title: 'ONAY BEKLENİYOR',
+          kind: 'markup',
+          html:
+            `<div class="hud-note hud-hot">${esc(what)}</div><div class="hud-rows">` +
+            lines
+              .map((l, i) => `<div class="hud-row"><div class="hud-idx">${i + 1}</div><div class="hud-main"><div class="hud-label">${esc(l)}</div></div></div>`)
+              .join('') +
+            '</div><div class="hud-note hud-dim">“evet” ya da “hayır” deyin</div>',
+          size: 'compact',
+          hold: 'turn',
+        })
+        return text(
+          `Hazır ama henüz YAPILMADI (adımlar ekranda). Kullanıcıya kısaca sor ve turu bitir: "${what}, yapayım mı?" ` +
+            'Bir sonraki cevabı evetse confirm çağır. confirm’i bu turda çağırma.',
+        )
+      },
+    ),
+    tool(
       'list_reminders',
       'List the reminders still waiting. Changes nothing.',
       {},
@@ -670,9 +764,18 @@ export function pcTools({ gate, reminders, showBlade, ops = {} }) {
         const a = verdict.action
         try {
           const done = await run[a.kind](a)
-          card('YAPILDI', esc(done))
           console.log(`[jarvis] pc ${a.kind}: ${a.summary}`)
-          return text(done)
+          if (typeof done === 'string') {
+            card('YAPILDI', esc(done))
+            return text(done)
+          }
+          card('YAPILDI', esc(a.summary))
+          return {
+            content: [
+              { type: 'text', text: done.text },
+              { type: 'image', data: done.image.data, mimeType: done.image.mimeType },
+            ],
+          }
         } catch (err) {
           return fail(`Yapılamadı: ${err?.message ?? err}`)
         }

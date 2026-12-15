@@ -562,6 +562,13 @@ const PROMPT_PC = `Their computer — the jarvis_pc tools:
   open one, use its number with open_file.
 - Programs and scripts are never opened from find_files results; offer to show
   them in their folder instead.
+- The screen: screen_look shows you their main screen. To click, type or press
+  keys, look first, then screen_act with a short plan (one goal, a target named
+  for every click) and ask "…, yapayım mı?". After confirm you get a fresh
+  screenshot; check it worked before saying so, and plan the next part the
+  same way. Prefer open_app over clicking through menus to open an app.
+  Never type passwords, card numbers or anything they did not dictate, and
+  never use the screen to run commands, install, delete or pay.
 - A due reminder is spoken by the interface itself; you do not need to do anything.
 - Anything else on the machine (deleting, moving, installing, shutting down) is
   not something you can do. Say so plainly.
@@ -1420,7 +1427,7 @@ const deliverReminders = async () => {
 if (!DISABLED.has('pc')) {
   setInterval(deliverReminders, 5_000).unref()
   warmApps()
-  console.log('[jarvis] computer actions ready (open apps, find files, reminders), each one asks first')
+  console.log('[jarvis] computer actions ready (apps, files, reminders, mouse and keyboard), each one asks first')
 }
 
 wss.on('connection', (socket) => {
