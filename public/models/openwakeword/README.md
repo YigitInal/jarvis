@@ -1,10 +1,14 @@
 # openWakeWord models
 
 Used by `src/lib/wakeword.ts` to hear the wake phrase offline, in the browser.
-Only the pretrained "hey jarvis" model ships here; for Arem, train your own
-(below).
+`hey_arem.onnx` listens for "Hey Arem" and is the default. It was trained for
+this repo; how, and how to retrain it, is in `tools/wakeword/README.md`.
 
-Downloaded unchanged from the
+`hey_arem.onnx` (sha256
+`3ecc3c2430b3cb0b6fd44c59e7616654e3cb4f0772eed122e568b4e7342f5b13`) was
+trained here on synthetic speech, Speech Commands (CC BY 4.0) and ESC-50.
+
+The other three files were downloaded unchanged from the
 [openWakeWord v0.5.1 release](https://github.com/dscripka/openWakeWord/releases/tag/v0.5.1).
 
 | File | sha256 | Licence |
@@ -16,7 +20,7 @@ Downloaded unchanged from the
 The `hey_jarvis` model is for non-commercial use. To use your own phrase, train
 a model with openWakeWord and drop the `.onnx` here in its place.
 
-## Your own wake phrase (e.g. "Hey Arem")
+## Another wake phrase
 
 1. Open openWakeWord's training notebook in Google Colab — the one linked from
    Home Assistant's "Create your own wake word" guide
@@ -27,7 +31,6 @@ a model with openWakeWord and drop the `.onnx` here in its place.
    If the synthetic voice mispronounces it, spell it phonetically
    (for example "hey ah rem").
 3. Download the resulting `.onnx`, copy it into this folder, and set
-   `VITE_WAKE_MODEL=<file name>.onnx` in `.env.local`. That switches the
-   offline detector on; restart `npm start`.
+   `VITE_WAKE_MODEL=<file name>.onnx` in `.env.local`; restart `npm start`.
 
 The melspectrogram and embedding models stay the same for every phrase.

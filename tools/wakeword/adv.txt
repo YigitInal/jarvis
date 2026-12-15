@@ -1,0 +1,152 @@
+tr|hey irem
+tr|hey kerem
+tr|hey erem
+tr|hey harem
+tr|harem
+tr|hey ahmet
+tr|hey arda
+tr|hey ali
+tr|hey adem
+tr|hey arman
+tr|hey ayşe
+tr|hey emre
+tr|hey abi
+tr|hey anne
+tr|hey alo
+tr|hey hayırdır
+tr|hey gidi
+tr|hey hadi
+tr|hey sen
+tr|a ramazan
+tr|arena
+tr|arı
+tr|aram
+tr|haram
+tr|ehrem
+tr|hey kerim
+tr|hey dur
+tr|evet
+tr|hayır
+tr|hey baran
+tr|hey anam
+tr|merhaba
+tr|hey yarım
+tr|hey ayran
+tr|hey arkadaş
+tr|hey ateş
+tr|hey eren
+tr|hey evren
+tr|hey rem
+tr|ey arem değil
+tr|hep aynı
+tr|hem de
+tr|hey ama
+tr|ayrım
+tr|hayret
+tr|herkes
+tr|ekrem
+tr|hey ekrem
+tr|hey derin
+tr|hey sevim
+tr|hey selim
+tr|bir dakika
+tr|dur bakalım
+tr|alarm
+tr|ah tamam
+tr|haydi
+tr|hey mehmet
+en-us|hey adam
+en-us|hey aaron
+en-us|hey arum
+en-us|hey ram
+en-us|hey rem
+en-us|hey karen
+en-us|hey erin
+en-us|hey harem
+en-us|harem
+en-us|hey arnie
+en-us|hey em
+en-us|hey them
+en-us|a rem
+en-us|hey remember
+en-us|hey items
+en-us|hey alarm
+en-us|alarm
+en-us|hey there
+en-us|hey man
+en-us|hey jarvis
+en-us|hey siri
+en-us|hey google
+en-us|alexa
+en-us|hey ahem
+en-us|ahem
+en-us|hey ariel
+en-us|hey eric
+en-us|hey honey
+en-us|they are
+en-us|hey are they
+en-us|hey hello
+en-us|hey Ireland
+en-us|hey Iran
+en-us|hey Hiram
+en-us|hey Ahab
+en-us|hey abraham
+en-us|hey area
+en-us|area
+en-us|hey errand
+en-us|arrange
+en-us|hey Rome
+en-us|hey Ron
+en-us|okay remind me
+en-us|hey arrow
+en-us|hey Ann
+en-us|hey amen
+en-us|amen
+en-us|hey Aryan
+en-us|hey Haley
+en-us|hey Aren
+en-us|hey Darren
+en-us|hey Warren
+sl|hej ana
+sl|hej marem
+sl|hej Arne
+sl|hej jeram
+sl|hej ram
+sl|harem
+sl|hej Erik
+sl|hej Jure
+sl|pa ne
+sl|hej Rok
+sl|hej tam
+sl|aha
+sl|hej mama
+sl|hej Petra
+sl|ja seveda
+sl|hej Adam
+sl|kaj je
+sl|hej Aleš
+sl|arena
+sl|hej Karmen
+sl|hej Tanja
+ph|hˈɛj ɛɾˈɛm
+ph|hˈɛj iɾˈɛm
+ph|hˈɛj kɛɾˈɛm
+ph|hˈɛj aɾˈɛn
+ph|hˈɛj aɾˈɑm
+ph|hˈɛj alˈɛm
+ph|hˈɛj adˈɛm
+ph|hˈeɪ ˈæɾən
+ph|hˈɛj ɑɾˈɑm
+ph|hˈeɪ ɹˈɛm
+ph|hˈɛj aɾˈɛk
+ph|hˈɛj aɾˈɛt
+ph|hˈɛj ˈaɾa
+ph|hˈɛj ɛnˈɛm
+ph|hˈeɪ ˈɛɹən
+ph|hˈɛj ɑˈɾɪn
+ph|hˈɛj ˈɛɾɛn
+ph|hˈɛj ˈaɾmɛn
+ph|hˈeɪ ɑːɹˈʌn
+ph|hˈɛj ˈɑɾdɑ
+ph|aɾˈɛm
+ph|ˈaɾɛm

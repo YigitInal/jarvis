@@ -185,12 +185,12 @@ export const FAST_MODE = true
 
 /**
  * Which wake-word model to load, by file name inside public/models/openwakeword.
- * Only openWakeWord's pretrained "hey jarvis" ships with the repo. Train a
- * "hey arem" model (see that folder's README), drop the .onnx there and name it
- * here — that alone switches the offline detector on.
+ * The default is hey_arem.onnx, an openWakeWord model trained for "Hey Arem"
+ * (Turkish and English pronunciations; see that folder's README). Name another
+ * .onnx there to swap it, e.g. hey_jarvis_v0.1.onnx.
  */
-const WAKE_MODEL_SET = str(import.meta.env.VITE_WAKE_MODEL)?.replace(/^.*[\\/]/, '')
-export const WAKE_MODEL = WAKE_MODEL_SET ?? 'hey_jarvis_v0.1.onnx'
+export const WAKE_MODEL =
+  str(import.meta.env.VITE_WAKE_MODEL)?.replace(/^.*[\\/]/, '') ?? 'hey_arem.onnx'
 
 /**
  * Wake-word engine.
@@ -203,10 +203,7 @@ export const WAKE_MODEL = WAKE_MODEL_SET ?? 'hey_jarvis_v0.1.onnx'
  *                    browser's SpeechRecognition, or ElevenLabs Scribe when
  *                    configured. Zero setup, but needs the network.
  *
- * The default follows the model. He is called Arem, and the only bundled model
- * hears "hey jarvis", so until VITE_WAKE_MODEL names an Arem model the default
- * is 'speech' — two different names for one assistant would be worse than
- * either. Set VITE_WAKE_ENGINE=openwakeword to use "hey jarvis" offline anyway.
+ * The default is 'openwakeword' with the bundled "Hey Arem" model.
  *
  * Picovoice Porcupine used to be the offline option here. Its free-tier
  * AccessKeys stopped working after 30 June 2026, so it is gone.
@@ -215,7 +212,7 @@ export const WAKE_ENGINE = choice(
   'VITE_WAKE_ENGINE',
   import.meta.env.VITE_WAKE_ENGINE,
   ['openwakeword', 'speech'] as const,
-  WAKE_MODEL_SET ? 'openwakeword' : 'speech',
+  'openwakeword',
 )
 
 /**
@@ -224,10 +221,10 @@ export const WAKE_ENGINE = choice(
  */
 export const WAKE_THRESHOLD = (() => {
   const raw = str(import.meta.env.VITE_WAKE_THRESHOLD)
-  if (raw === undefined) return 0.5
+  if (raw === undefined) return 0.7
   const n = Number(raw)
   if (Number.isFinite(n) && n > 0 && n < 1) return n
-  console.warn(`[jarvis] VITE_WAKE_THRESHOLD="${raw}" is not between 0 and 1 — using 0.5.`)
+  console.warn(`[jarvis] VITE_WAKE_THRESHOLD="${raw}" is not between 0 and 1 — using 0.7.`)
   return 0.5
 })()
 
