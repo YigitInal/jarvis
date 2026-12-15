@@ -291,6 +291,32 @@ the next boot, and both the voice and transcription upgrade automatically.
 
 ---
 
+## Computer actions (asks first)
+
+AREM can do a few things on your own computer, and asks before each one:
+
+| Say | What happens |
+| --- | --- |
+| "Not Defteri'ni aç", "Spotify'ı aç" | Opens the app. Built-in Windows apps by their Turkish names, anything else from the Start menu, Store apps included. |
+| "Masaüstünde fatura diye bir dosya bul" | Searches the names of files in Desktop, Documents, Downloads, Pictures, Music, Videos and OneDrive, and shows the newest matches. |
+| "İkincisini aç" / "klasöründe göster" | Opens a file from that list with its usual app, or shows it in its folder. |
+| "Yirmi dakika sonra annemi aramamı hatırlat", "yarın 9'da toplantı" | Sets a reminder. When it is due, AREM says it out loud and leaves a card on screen. |
+| "Hatırlatıcılarım neler?" / "onu sil" | Lists or deletes waiting reminders. |
+
+Every action is two steps. AREM first asks, for example *"Not Defteri'ni açayım
+mı?"*, and an amber card shows what is waiting. It happens only when your next
+reply is a yes ("evet", "tamam", "aç"). The bridge checks your actual words, not
+the model's claim that you agreed, so a web page or a file AREM has read cannot
+say yes for you. A no, or no answer within two minutes, drops it. Finding files
+and listing reminders change nothing, so they don't ask.
+
+Some things stay off: programs and scripts (`.exe`, `.bat`, `.ps1`, shortcuts…)
+are never opened from search results, only shown in their folder, and there is
+no deleting, moving or installing. These tools work without `--writes`, because
+the yes is a stricter gate than `--writes` is. Turn them off with
+`JARVIS_DISABLE=pc`. Reminders are kept in `~/.jarvis/workspace/reminders.json`;
+if the AREM page is closed when one is due, it is said as soon as you open it.
+
 ## Enabling actions
 
 The tool gate starts **read-only**. Search, generation and lookups run freely;

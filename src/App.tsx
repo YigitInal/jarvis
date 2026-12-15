@@ -24,6 +24,7 @@ import {
   watchBlades,
   watchCapture,
   watchUi,
+  watchReminders,
   watchConnection,
   connectedLabels,
   usingBridge,
@@ -369,6 +370,48 @@ export default function App() {
     watchServers((servers) => store.getState().setConnected(servers))
     watchPanels((panel) => store.getState().pushPanel(panel))
     watchBlades((blade) => store.getState().pushBlade(blade))
+
+    /**
+     * A reminder has come due. It stays on screen until dismissed, and is said
+     * out loud as soon as he isn't in the middle of something else — never over
+     * an answer, never over the person talking. Afterwards he listens, so
+     * "tamam" or "on dakika ertele" needs no wake word.
+     */
+    watchReminders((text) => {
+      const safe = text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+      store.getState().pushBlade({
+        id: `rem-${Date.now().toString(36)}`,
+        title: IS_TURKISH ? 'HATIRLATMA' : 'REMINDER',
+        kind: 'markup',
+        html: `<div class="hud-note hud-hot">${safe}</div>`,
+        size: 'compact',
+        hold: 'sticky',
+      })
+      const line = IS_TURKISH ? `Efendim, hatırlatma: ${text}` : `Sir, a reminder: ${text}`
+      const sayIt = (tries: number) => {
+        const p = store.getState().phase
+        const busy = p === 'thinking' || p === 'tooling' || p === 'speaking' || p === 'waking' || p === 'boot' || p === 'offline'
+        if (busy) {
+          // Up to ten minutes of waiting for a gap; after that the card is enough.
+          if (tries < 600) setTimeout(() => sayIt(tries + 1), 1000)
+          return
+        }
+        clearIdle()
+        sfx.play('wake')
+        store.getState().setPhase('speaking')
+        const spk = createSpeaker()
+        speaker.current = spk
+        spk.say(line)
+        void spk.end().then(() => {
+          // Interrupted (the person started talking) means someone else owns
+          // the floor now; leave the phase to them.
+          if (speaker.current !== spk) return
+          speaker.current = null
+          listen(FOLLOW_UP_MS)
+        })
+      }
+      sayIt(0)
+    })
 
     /**
      * JARVIS asking to see something.
