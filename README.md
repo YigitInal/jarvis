@@ -122,12 +122,10 @@ The loop is designed so that nothing silently dies and barge-in feels natural.
   stops.
 - **The wake word can run offline.** `src/lib/wakeword.ts` runs an
   openWakeWord model in the page on onnxruntime-web — no key, no account, no
-  audio sent anywhere to find his name. Train a "hey arem" model (steps in
-  `public/models/openwakeword/README.md`) and set `VITE_WAKE_MODEL` to switch it
-  on. Until then "Arem" is heard by speech recognition, which also keeps
-  running beside the offline detector as a fallback. Only the pretrained
-  "hey jarvis" model ships with the repo (`VITE_WAKE_ENGINE=openwakeword` to
-  use it).
+  audio sent anywhere to find his name. It listens for **"Hey Arem"** with a
+  model trained for this repo (`public/models/openwakeword/hey_arem.onnx`; how
+  it was made is in that folder's README). Speech recognition keeps listening
+  for "Arem" beside it as a fallback.
 - **Transcription has two tiers, chosen automatically at boot.** The browser asks
   the bridge `/health` and picks the best available:
   - **ElevenLabs key present** → ElevenLabs Scribe, via the bridge `/stt` endpoint.
@@ -276,9 +274,9 @@ the same `.env.local` (or `.env`) too; a variable set in the shell wins.
 | `VITE_KOKORO_VOICE` | Voice for the Kokoro engine |
 | `VITE_USE_ELEVENLABS` | Force the ElevenLabs voice on |
 | `VITE_ANTHROPIC_API_KEY` | Direct mode only |
-| `VITE_WAKE_ENGINE` | `openwakeword` (offline) or `speech`; default `openwakeword` when `VITE_WAKE_MODEL` is set |
-| `VITE_WAKE_MODEL` | Wake-word `.onnx` in `public/models/openwakeword/`, e.g. your trained `hey_arem.onnx` |
-| `VITE_WAKE_THRESHOLD` | Offline wake sensitivity, 0–1 (default 0.5; raise it for fewer false wakes) |
+| `VITE_WAKE_ENGINE` | `openwakeword` (offline, default) or `speech` |
+| `VITE_WAKE_MODEL` | Wake-word `.onnx` in `public/models/openwakeword/`; default `hey_arem.onnx` |
+| `VITE_WAKE_THRESHOLD` | Offline wake sensitivity, 0–1 (default 0.7; raise it for fewer false wakes) |
 
 ### Adding an ElevenLabs key
 
@@ -399,7 +397,8 @@ The offline wake-word models in `public/models/openwakeword/` come from
 [openWakeWord](https://github.com/dscripka/openWakeWord) v0.5.1: the
 `hey_jarvis` model is licensed CC BY-NC-SA 4.0 (non-commercial), the
 melspectrogram and embedding models derive from Google's Apache-2.0
-`speech_embedding`. See that folder's README.
+`speech_embedding`. `hey_arem.onnx` was trained for this repo (see
+`tools/wakeword/README.md`). See that folder's README.
 
 The boot sound and any tracks in `public/audio/` ship with the project for the
 demo. If you go on to monetise something built on this, clearing the rights to
