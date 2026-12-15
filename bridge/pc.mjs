@@ -676,6 +676,7 @@ export function pcTools({ gate, reminders, showBlade, ops = {} }) {
             ],
           }
         } catch (err) {
+          console.warn(`[jarvis] screen_look failed: ${err?.message ?? err}`)
           return fail(`Ekran görüntüsü alınamadı: ${err?.message ?? err}`)
         }
       },

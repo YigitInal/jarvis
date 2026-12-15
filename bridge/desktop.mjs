@@ -21,6 +21,7 @@ const MAX_WIDTH = 1366
 
 const PRELUDE = String.raw`
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -TypeDefinition @'
 using System;
@@ -118,7 +119,14 @@ function powershell(script, env) {
       ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded],
       { windowsHide: true, timeout: 60_000, maxBuffer: 32 * 1024 * 1024, env: { ...process.env, ...env } },
       (err, stdout, stderr) => {
-        if (err) return reject(new Error((stderr || err.message).trim().split('\n')[0]))
+        if (err) {
+          // The first line that says something: not a CLIXML header, not blank.
+          const line = String(stderr || '')
+            .split(/\r?\n/)
+            .map((l) => l.trim())
+            .find((l) => l && !l.startsWith('#< CLIXML') && !l.startsWith('<Objs'))
+          return reject(new Error(line || err.message))
+        }
         resolve(stdout.trim())
       },
     )
