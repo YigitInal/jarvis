@@ -60,17 +60,53 @@ export function escapeSsml(text) {
 const TIMEOUT_MS = 10_000
 
 /**
- * Synthesise one sentence and resolve with the MP3 bytes.
+ * One connection, kept open between sentences.
  *
- * A fresh connection per sentence keeps this simple and makes concurrent
- * sentences safe; the speaker only ever asks one sentence ahead, so the extra
- * handshake is hidden behind the sentence already playing.
+ * Opening a fresh WebSocket per sentence cost a TLS handshake and a token
+ * exchange every time, a few hundred milliseconds before the first byte of
+ * each line, and most noticeably before the first line of an answer.
+ * setMetadata is a no-op while the socket is open and reconnects when the
+ * service has closed it, so calling it before every sentence is cheap.
  */
+let shared = null
+
+function client() {
+  if (!shared) {
+    shared = new MsEdgeTTS({
+      connectionTimeoutMs: TIMEOUT_MS,
+      synthesisTimeoutMs: TIMEOUT_MS,
+    })
+  }
+  return shared
+}
+
+/** Drop the shared connection after a failure, so the next sentence starts
+ *  from a clean one. */
+function reset() {
+  const old = shared
+  shared = null
+  try {
+    old?.close()
+  } catch {
+    /* already closed */
+  }
+}
+
+/**
+ * Open the connection ahead of the first sentence, so the first answer does
+ * not pay for it. Failures are ignored: the first real sentence retries.
+ */
+export async function warmEdge(voice) {
+  try {
+    await client().setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3)
+  } catch {
+    reset()
+  }
+}
+
+/** Synthesise one sentence and resolve with the MP3 bytes. */
 export async function synthesiseEdge(text, { voice, rate = '+0%' } = {}) {
-  const tts = new MsEdgeTTS({
-    connectionTimeoutMs: TIMEOUT_MS,
-    synthesisTimeoutMs: TIMEOUT_MS,
-  })
+  const tts = client()
   try {
     await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3)
     const { audioStream } = tts.toStream(escapeSsml(text), { rate })
@@ -87,11 +123,8 @@ export async function synthesiseEdge(text, { voice, rate = '+0%' } = {}) {
     const audio = Buffer.concat(chunks)
     if (!audio.length) throw new Error('edge tts returned no audio')
     return audio
-  } finally {
-    try {
-      tts.close()
-    } catch {
-      /* already closed */
-    }
+  } catch (err) {
+    if (shared === tts) reset()
+    throw err
   }
 }
