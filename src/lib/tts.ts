@@ -430,6 +430,12 @@ export function createSpeaker(): Speaker {
     } else {
       queue.push(item)
     }
+    // While a sentence is playing, the one after it must already be on its
+    // way. The pump only primed the next line at the moment the current one
+    // started, and the next line usually had not been written yet, so it was
+    // fetched only once the current one ended: seconds of silence after every
+    // full stop. Start it as soon as it arrives instead.
+    if (pumping) prime(queue[0])
     void pump()
   }
 
