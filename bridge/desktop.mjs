@@ -1,4 +1,7 @@
 import { execFile } from 'node:child_process'
+import { readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 /**
  * Seeing the screen and driving the mouse and keyboard, on Windows.
@@ -64,12 +67,12 @@ $small = New-Object System.Drawing.Bitmap $w, $h
 $g2 = [System.Drawing.Graphics]::FromImage($small)
 $g2.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
 $g2.DrawImage($bmp, 0, 0, $w, $h)
-$codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
-$p = New-Object System.Drawing.Imaging.EncoderParameters 1
-$p.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 72L
-$ms = New-Object System.IO.MemoryStream
-$small.Save($ms, $codec, $p)
-@{ w = $w; h = $h; sw = $b.Width; sh = $b.Height; data = [Convert]::ToBase64String($ms.ToArray()) } | ConvertTo-Json -Compress
+$codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' } | Select-Object -First 1
+$p = New-Object System.Drawing.Imaging.EncoderParameters(1)
+$p.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter([System.Drawing.Imaging.Encoder]::Quality, [long]72)
+$small.Save($env:AREM_OUT, $codec, $p)
+$g.Dispose(); $g2.Dispose(); $bmp.Dispose(); $small.Dispose()
+'{"w":' + $w + ',"h":' + $h + ',"sw":' + $b.Width + ',"sh":' + $b.Height + '}'
 `
 
 const STEPS = String.raw`
@@ -120,12 +123,14 @@ function powershell(script, env) {
       { windowsHide: true, timeout: 60_000, maxBuffer: 32 * 1024 * 1024, env: { ...process.env, ...env } },
       (err, stdout, stderr) => {
         if (err) {
-          // The first line that says something: not a CLIXML header, not blank.
-          const line = String(stderr || '')
+          // Everything PowerShell said, minus CLIXML noise, so the bridge log
+          // shows the real reason rather than a header.
+          const lines = String(stderr || '')
             .split(/\r?\n/)
             .map((l) => l.trim())
-            .find((l) => l && !l.startsWith('#< CLIXML') && !l.startsWith('<Objs'))
-          return reject(new Error(line || err.message))
+            .filter((l) => l && !l.startsWith('#< CLIXML') && !l.startsWith('<Objs'))
+          if (lines.length) console.warn(`[jarvis] PowerShell said:\n  ${lines.slice(0, 8).join('\n  ')}`)
+          return reject(new Error(lines[0] || err.message))
         }
         resolve(stdout.trim())
       },
@@ -135,9 +140,21 @@ function powershell(script, env) {
 
 /** The primary screen, shrunk. `scale` turns screenshot pixels into real ones. */
 export async function screenshot() {
-  const out = await powershell(SCREENSHOT, { AREM_MAXW: String(MAX_WIDTH) })
-  const j = JSON.parse(out.slice(out.indexOf('{')))
-  return { data: j.data, mimeType: 'image/jpeg', width: j.w, height: j.h, scale: j.sw / j.w }
+  // The picture goes through a temp file, not stdout: a few hundred kilobytes
+  // of base64 through Windows PowerShell's console output is one more thing
+  // that can mangle it.
+  const file = join(tmpdir(), `arem-screen-${process.pid}-${Date.now()}.jpg`)
+  try {
+    const out = await powershell(SCREENSHOT, { AREM_MAXW: String(MAX_WIDTH), AREM_OUT: file })
+    const start = out.lastIndexOf('{"w"')
+    if (start < 0) throw new Error(`PowerShell gave no size: ${out.slice(0, 200)}`)
+    const j = JSON.parse(out.slice(start))
+    const data = (await readFile(file)).toString('base64')
+    if (!data) throw new Error('the screenshot file was empty')
+    return { data, mimeType: 'image/jpeg', width: j.w, height: j.h, scale: j.sw / j.w }
+  } finally {
+    await rm(file, { force: true }).catch(() => {})
+  }
 }
 
 const VK = {
