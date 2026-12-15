@@ -876,6 +876,8 @@ function corsFor(req) {
   if (origin) {
     headers['access-control-allow-origin'] = origin
     headers['access-control-allow-headers'] = 'content-type'
+    // Lets the page read where the speech sits inside an Edge clip.
+    headers['access-control-expose-headers'] = 'x-speech-start-ms, x-speech-end-ms'
   }
   return headers
 }
@@ -1101,12 +1103,18 @@ const handleRequest = async (req, res) => {
         return res.end('edge voice unavailable')
       }
       try {
-        const audio = await synthesiseEdge(text, { voice: EDGE_VOICE, rate: EDGE_RATE })
+        const { audio, span } = await synthesiseEdge(text, {
+          voice: EDGE_VOICE,
+          rate: EDGE_RATE,
+        })
         res.writeHead(200, {
           ...cors,
           'content-type': 'audio/mpeg',
           'content-length': audio.length,
           'cache-control': 'no-cache',
+          ...(span
+            ? { 'x-speech-start-ms': span.startMs, 'x-speech-end-ms': span.endMs }
+            : {}),
         })
         return res.end(audio)
       } catch (err) {

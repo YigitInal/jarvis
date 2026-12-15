@@ -161,6 +161,9 @@ const ABBREVIATION =
  */
 const MAX_UNSPOKEN = 220
 
+/** Longest line built by joining queued sentences into one clip. */
+const MERGE_LIMIT = 320
+
 // ---------------------------------------------------------------------------
 // Voice selection
 // ---------------------------------------------------------------------------
@@ -372,6 +375,8 @@ function shape(text: string): string {
 
 type Item = {
   text: string
+  /** A filler line said ahead of the answer; never merged with it. */
+  priority?: boolean
   /** Generation starts one sentence ahead, not all at once. */
   audio?: Promise<string | null> | null
 }
@@ -400,7 +405,23 @@ export function createSpeaker(): Speaker {
     const text = shape(sentence)
     if (!text) return
 
-    const item: Item = { text }
+    // Sentences arrive faster than he speaks them. One still waiting in the
+    // queue, not yet sent for audio, takes the next one with it: fewer clips
+    // means fewer joins between clips, and the voice reads the full stop
+    // itself, with a natural pause, instead of a gap between two recordings.
+    const last = queue[queue.length - 1]
+    if (
+      !priority &&
+      last &&
+      !last.priority &&
+      last.audio === undefined &&
+      last.text.length + text.length < MERGE_LIMIT
+    ) {
+      last.text = `${last.text} ${text}`
+      return
+    }
+
+    const item: Item = { text, priority }
     if (priority) {
       // Genuinely ahead of the queue this time. The old `say()` appended to the
       // same chain and only appeared to preempt because it was called when the
@@ -665,9 +686,27 @@ export function createSpeaker(): Speaker {
         }
       }
 
+      const span = spans.get(url)
+      spans.delete(url)
+      if (span && span.start > LEAD_IN_S) {
+        audio.addEventListener(
+          'loadedmetadata',
+          () => {
+            audio.currentTime = span.start - LEAD_IN_S
+          },
+          { once: true },
+        )
+      }
+
       let raf = 0
       const tick = () => {
         outLevel = read ? read() : 0.4
+        // The words are over; the rest of the clip is padding. Stopping here
+        // fires onpause, which finishes this sentence and starts the next.
+        if (span && audio.currentTime >= span.end + TAIL_S && !audio.paused) {
+          audio.pause()
+          return
+        }
         raf = requestAnimationFrame(tick)
       }
       tick()
@@ -790,6 +829,18 @@ export function createSpeaker(): Speaker {
 
 /** Only used when USE_ELEVENLABS is on. Bridge proxy first (it already holds
  *  the key), then a direct key, then null to fall back to the native voice. */
+/**
+ * Where the words are inside each server clip, in seconds, keyed by its blob
+ * URL. The Edge voice pads every clip with silence; played one sentence after
+ * another that padding turned each full stop into a long pause. With this the
+ * player starts just before the first word and moves on just after the last.
+ */
+const spans = new Map<string, { start: number; end: number }>()
+
+/** Kept before the first word and after the last, so nothing is clipped. */
+const LEAD_IN_S = 0.05
+const TAIL_S = 0.12
+
 async function fetchCloudAudio(text: string): Promise<string | null> {
   if (BACKEND === 'bridge') {
     try {
@@ -798,7 +849,13 @@ async function fetchCloudAudio(text: string): Promise<string | null> {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ text }),
       })
-      if (res.ok) return URL.createObjectURL(await res.blob())
+      if (res.ok) {
+        const url = URL.createObjectURL(await res.blob())
+        const start = Number(res.headers.get('x-speech-start-ms'))
+        const end = Number(res.headers.get('x-speech-end-ms'))
+        if (end > 0 && end > start) spans.set(url, { start: start / 1000, end: end / 1000 })
+        return url
+      }
     } catch {
       /* fall through */
     }

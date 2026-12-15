@@ -98,18 +98,60 @@ function reset() {
  */
 export async function warmEdge(voice) {
   try {
-    await client().setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3)
+    await client().setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3, METADATA)
   } catch {
     reset()
   }
 }
 
-/** Synthesise one sentence and resolve with the MP3 bytes. */
+/** Ask for sentence timings alongside the audio; see speechSpan. */
+const METADATA = { sentenceBoundaryEnabled: true }
+
+/**
+ * Where the speech actually is inside a clip, in milliseconds, from the
+ * service's boundary metadata: `{ startMs, endMs }`, or null if it sent none.
+ *
+ * Every clip carries silence before and after the words. Played back to back,
+ * one sentence per clip, those add up to a long pause at every full stop, far
+ * longer than a person leaves. Knowing where the words are lets the player skip
+ * the lead-in and move on as soon as the last word ends.
+ */
+export function speechSpan(metadataChunks) {
+  let start = Infinity
+  let end = 0
+  for (const chunk of metadataChunks) {
+    let parsed
+    try {
+      parsed = JSON.parse(String(chunk))
+    } catch {
+      continue
+    }
+    for (const m of parsed?.Metadata ?? []) {
+      const offset = Number(m?.Data?.Offset)
+      const duration = Number(m?.Data?.Duration)
+      if (!Number.isFinite(offset) || !Number.isFinite(duration)) continue
+      if (m.Type !== 'SentenceBoundary' && m.Type !== 'WordBoundary') continue
+      start = Math.min(start, offset)
+      end = Math.max(end, offset + duration)
+    }
+  }
+  if (!(end > 0) || !Number.isFinite(start) || end <= start) return null
+  // Offsets are in 100-nanosecond ticks.
+  return { startMs: Math.round(start / 10_000), endMs: Math.round(end / 10_000) }
+}
+
+/**
+ * Synthesise one sentence. Resolves with `{ audio, span }`: the MP3 bytes and,
+ * when the service reported it, where the speech sits inside them.
+ */
 export async function synthesiseEdge(text, { voice, rate = '+0%' } = {}) {
   const tts = client()
   try {
-    await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3)
-    const { audioStream } = tts.toStream(escapeSsml(text), { rate })
+    await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3, METADATA)
+    const { audioStream, metadataStream } = tts.toStream(escapeSsml(text), { rate })
+    const meta = []
+    metadataStream?.on('data', (chunk) => meta.push(chunk))
+    metadataStream?.on('error', () => {})
     const chunks = []
     const timer = setTimeout(
       () => audioStream.destroy(new Error('edge tts timed out')),
@@ -122,7 +164,7 @@ export async function synthesiseEdge(text, { voice, rate = '+0%' } = {}) {
     }
     const audio = Buffer.concat(chunks)
     if (!audio.length) throw new Error('edge tts returned no audio')
-    return audio
+    return { audio, span: speechSpan(meta) }
   } catch (err) {
     if (shared === tts) reset()
     throw err
